@@ -1,0 +1,360 @@
+
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ------------------------------------------------------------
+    // Helper functions
+    // ------------------------------------------------------------
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function reportPath(id) {
+      return /databases/$(database)/documents/reports/$(id);
+    }
+
+    function notificationPath(id) {
+      return /databases/$(database)/documents/notifications/$(id);
+    }
+
+    function reportOwner(id) {
+      return get(reportPath(id)).data.ownerUid;
+    }
+
+    function validTransition(from, to) {
+      return (from == 'OPEN' &&
+              (to == 'MATCHED' || to == 'RESOLVED'))
+          || (from == 'MATCHED' &&
+              (to == 'OPEN' || to == 'RESOLVED'));
+    }
+
+    function validNewReport(d) {
+      return d.keys().hasOnly([
+               'type',
+               'ownerUid',
+               'ownerName',
+               'category',
+               'title',
+               'description',
+               'location',
+               'eventTime',
+               'status',
+               'handoverNote',
+               'createdAt',
+               'lat',
+               'lng',
+               'imageLabels',
+               'photoThumb'
+             ])
+          && d.keys().hasAll([
+               'type',
+               'ownerUid',
+               'ownerName',
+               'category',
+               'title',
+               'description',
+               'location',
+               'eventTime',
+               'status',
+               'handoverNote',
+               'createdAt'
+             ])
+          && d.ownerUid == request.auth.uid
+          && d.type in ['LOST', 'FOUND']
+          && d.status == 'OPEN'
+          && d.title is string
+          && d.title.size() >= 3
+          && d.title.size() <= 80
+          && d.description is string
+          && d.description.size() <= 500
+          && d.category is string
+          && d.category.size() >= 1
+          && d.category.size() <= 40
+          && d.location is string
+          && d.location.size() >= 1
+          && d.location.size() <= 60
+          && d.ownerName is string
+          && d.ownerName.size() <= 60
+          && d.handoverNote is string
+          && d.handoverNote.size() <= 200
+          && d.eventTime is timestamp
+          // Optional GPS / photo-label / thumbnail fields
+          && (!d.keys().hasAny(['lat']) || (d.lat is number && d.lat >= -90 && d.lat <= 90))
+          && (!d.keys().hasAny(['lng']) || (d.lng is number && d.lng >= -180 && d.lng <= 180))
+          && (!d.keys().hasAny(['imageLabels']) || (d.imageLabels is list && d.imageLabels.size() <= 10))
+          && (!d.keys().hasAny(['photoThumb']) || (d.photoThumb is string && d.photoThumb.size() <= 200000))
+          && d.createdAt == request.time;
+    }
+
+    // Validates that a RESPONSE belongs to an actual CLAIM.
+    // getAfter() checks the CLAIM after the transaction finishes.
+    function validResponse(d) {
+      let claimPath = notificationPath(d.otherReportId);
+      let claim = getAfter(claimPath).data;
+
+      return existsAfter(claimPath)
+          && claim.type == 'CLAIM'
+          && claim.reportId == d.reportId
+          && claim.fromUid == d.recipientUid
+          && claim.recipientUid == d.fromUid
+          && claim.claimStatus == d.claimStatus
+          && claim.claimStatus in ['ACCEPTED', 'DECLINED']
+          && reportOwner(d.reportId) == d.fromUid;
+    }
+
+    // ------------------------------------------------------------
+    // Users
+    // ------------------------------------------------------------
+
+    match /users/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+
+      // Profile fields are created by sign-up. Clients may only update URP
+      // thereafter; URP remains a client-maintained display value.
+      allow create:
+        if signedIn()
+        && request.auth.uid == uid
+        && (
+          (request.resource.data.keys().hasOnly(['name', 'email', 'createdAt', 'role'])
+            && request.resource.data.keys().hasAll(['name', 'email', 'createdAt']))
+          || (request.resource.data.keys().hasOnly(['urp'])
+            && request.resource.data.keys().hasAll(['urp'])
+            && request.resource.data.urp is number)
+        );
+
+      allow update:
+        if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.diff(resource.data)
+             .affectedKeys()
+             .hasOnly(['urp'])
+        && request.resource.data.urp is number;
+
+      allow delete: if false;
+    }
+
+    // ------------------------------------------------------------
+    // Reports
+    // ------------------------------------------------------------
+
+    match /reports/{rid} {
+
+      // Any signed-in student can browse reports.
+      allow read: if signedIn();
+
+      // A user may create only their own valid report.
+      allow create:
+        if signedIn() && validNewReport(request.resource.data);
+
+      // Only the owner may change ONLY the status.
+      allow update:
+        if signedIn()
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.diff(resource.data)
+             .affectedKeys()
+             .hasOnly(['status'])
+        && validTransition(
+             resource.data.status,
+             request.resource.data.status
+           );
+
+      allow delete: if false;
+
+      // ----------------------------------------------------------
+      // Private verification detail
+      // ----------------------------------------------------------
+
+      match /private/{docId} {
+        allow read:
+          if signedIn()
+          && reportOwner(rid) == request.auth.uid;
+
+        allow create, update:
+          if signedIn()
+          && existsAfter(reportPath(rid))
+          && getAfter(reportPath(rid)).data.ownerUid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['detail'])
+          && request.resource.data.detail is string
+          && request.resource.data.detail.size() <= 300;
+
+        allow delete: if false;
+      }
+    }
+
+    // ------------------------------------------------------------
+    // Notifications
+    // ------------------------------------------------------------
+
+    match /notifications/{nid} {
+
+      // Only the notification recipient can read it.
+      allow read:
+        if signedIn()
+        && resource.data.recipientUid == request.auth.uid;
+
+      // ----------------------------------------------------------
+      // Create notification
+      // ----------------------------------------------------------
+
+      allow create:
+        if signedIn()
+
+        && request.resource.data.keys().hasOnly([
+             'recipientUid',
+             'fromUid',
+             'fromName',
+             'fromEmail',
+             'type',
+             'title',
+             'body',
+             'reportId',
+             'otherReportId',
+             'score',
+             'read',
+             'claimStatus',
+             'createdAt'
+           ])
+
+        && request.resource.data.keys().hasAll([
+             'recipientUid',
+             'fromUid',
+             'fromName',
+             'fromEmail',
+             'type',
+             'title',
+             'body',
+             'reportId',
+             'otherReportId',
+             'score',
+             'read',
+             'createdAt'
+           ])
+
+        // Sender must actually be the signed-in user.
+        && request.resource.data.fromUid == request.auth.uid
+
+        // Cannot send a notification to yourself.
+        && request.resource.data.recipientUid != request.auth.uid
+
+        // New notifications must start unread.
+        && request.resource.data.read == false
+
+        // Supported notification types.
+        && request.resource.data.type in [
+             'MATCH',
+             'CLAIM',
+             'RESPONSE'
+           ]
+
+        // Basic content limits.
+        && request.resource.data.title is string
+        && request.resource.data.title.size() <= 120
+
+        && request.resource.data.body is string
+        && request.resource.data.body.size() <= 600
+
+        // Must be created using server time.
+        && request.resource.data.createdAt == request.time
+
+        // --------------------------------------------------------
+        // Type-specific validation
+        // --------------------------------------------------------
+
+        && (
+          // CLAIM
+          (
+            request.resource.data.type == 'CLAIM'
+            && request.resource.data.keys().hasAll([
+                 'claimStatus'
+               ])
+            && request.resource.data.claimStatus == 'PENDING'
+            && nid == request.resource.data.recipientUid
+                 + '_claim_'
+                 + request.resource.data.reportId
+                 + '_'
+                 + request.auth.uid
+            && reportOwner(request.resource.data.reportId)
+                 == request.resource.data.recipientUid
+            && get(reportPath(request.resource.data.reportId)).data.status
+                 != 'RESOLVED'
+          )
+
+          ||
+
+          // MATCH
+          (
+            request.resource.data.type == 'MATCH'
+            && !request.resource.data.keys().hasAny([
+                 'claimStatus'
+               ])
+            && existsAfter(reportPath(request.resource.data.reportId))
+            && existsAfter(reportPath(request.resource.data.otherReportId))
+            && getAfter(reportPath(request.resource.data.reportId)).data.ownerUid
+                 == request.resource.data.recipientUid
+            && getAfter(reportPath(request.resource.data.otherReportId)).data.ownerUid
+                 == request.auth.uid
+            && getAfter(reportPath(request.resource.data.reportId)).data.type
+                 != getAfter(reportPath(request.resource.data.otherReportId)).data.type
+            && nid == request.resource.data.recipientUid + '_'
+                 + (getAfter(reportPath(request.resource.data.reportId)).data.type == 'LOST'
+                    ? request.resource.data.reportId
+                    : request.resource.data.otherReportId)
+                 + '_'
+                 + (getAfter(reportPath(request.resource.data.reportId)).data.type == 'FOUND'
+                    ? request.resource.data.reportId
+                    : request.resource.data.otherReportId)
+          )
+
+          ||
+
+          // RESPONSE
+          (
+            request.resource.data.type == 'RESPONSE'
+            && request.resource.data.keys().hasAll([
+                 'claimStatus'
+               ])
+            && request.resource.data.claimStatus
+                 in ['ACCEPTED', 'DECLINED']
+            && validResponse(request.resource.data)
+          )
+        );
+
+      // ----------------------------------------------------------
+      // Normal notification update
+      // ----------------------------------------------------------
+
+      // MATCH and RESPONSE recipients can only mark as read.
+      allow update:
+        if signedIn()
+        && resource.data.recipientUid == request.auth.uid
+        && resource.data.type != 'CLAIM'
+        && request.resource.data.read == true
+        && request.resource.data.diff(resource.data)
+             .affectedKeys()
+             .hasOnly(['read']);
+
+      // ----------------------------------------------------------
+      // CLAIM response
+      // ----------------------------------------------------------
+
+      // Only the report owner can process a pending CLAIM.
+      allow update:
+        if signedIn()
+        && resource.data.type == 'CLAIM'
+        && resource.data.recipientUid == request.auth.uid
+        && reportOwner(resource.data.reportId) == request.auth.uid
+        && resource.data.claimStatus == 'PENDING'
+        && request.resource.data.claimStatus
+             in ['ACCEPTED', 'DECLINED']
+        && request.resource.data.read == true
+        && request.resource.data.diff(resource.data)
+             .affectedKeys()
+             .hasOnly(['read', 'claimStatus']);
+
+      allow delete: if false;
+    }
+  }
+}

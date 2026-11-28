@@ -1,0 +1,504 @@
+
+import 'package:flutter/material.dart';
+
+import '../config.dart';
+import '../services/repository.dart';
+import '../theme.dart';
+
+class AuthScreen extends StatefulWidget {
+  const AuthScreen({super.key});
+
+  @override
+  State<AuthScreen> createState() => _AuthScreenState();
+}
+
+class _AuthScreenState extends State<AuthScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _name = TextEditingController();
+  final _email = TextEditingController();
+  final _password = TextEditingController();
+
+  bool _signUp = false;
+  String _role = 'Student';
+  bool _busy = false;
+  bool _obscurePassword = true;
+  String? _error;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _email.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+
+    try {
+      if (_signUp) {
+        await repo.signUp(
+          _name.text.trim(),
+          _email.text.trim(),
+          _password.text,
+          role: _role,
+        );
+      } else {
+        await repo.signIn(
+          _email.text.trim(),
+          _password.text,
+        );
+      }
+      // AuthGate in main.dart handles successful authentication.
+    } on RepoException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } catch (e) {
+      if (mounted) {
+        setState(() => _error = 'Something went wrong: $e');
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  InputDecoration _inputDecoration({
+    required String label,
+    required IconData icon,
+    Widget? suffixIcon,
+  }) {
+    return InputDecoration(
+      labelText: label,
+      prefixIcon: Icon(
+        icon,
+        color: AppColors.slate,
+        size: 21,
+      ),
+      suffixIcon: suffixIcon,
+      filled: true,
+      fillColor: AppColors.canvas,
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: 16,
+        vertical: 17,
+      ),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: AppColors.border),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: AppColors.border),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(
+          color: AppColors.navy,
+          width: 1.6,
+        ),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: Colors.redAccent),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(
+          color: Colors.redAccent,
+          width: 1.5,
+        ),
+      ),
+    );
+  }
+
+  Widget _demoNotice() {
+    if (!repo.isDemo) return const SizedBox.shrink();
+
+    return Container(
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF9D9),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: AppColors.amber.withValues(alpha: 0.55),
+        ),
+      ),
+      child: const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.science_outlined,
+                color: AppColors.navy,
+                size: 20,
+              ),
+              SizedBox(width: 8),
+              Text(
+                'DEMO MODE',
+                style: TextStyle(
+                  color: AppColors.navy,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 13,
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 8),
+          Text(
+            'No Firebase connection. Data stays on this device only.',
+            style: TextStyle(
+              color: AppColors.ink,
+              fontSize: 13,
+              height: 1.4,
+            ),
+          ),
+          SizedBox(height: 8),
+          Text(
+            'Try: rayhan@demo.test / demo1234\n'
+                'Other accounts: alafta@demo.test, maha@demo.test',
+            style: TextStyle(
+              color: AppColors.slate,
+              fontSize: 12,
+              height: 1.5,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.canvas,
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(24, 30, 24, 30),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // BRAND
+                    Center(
+                      child: Container(
+                        width: 94,
+                        height: 94,
+                        padding: const EdgeInsets.all(17),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(28),
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        child: const Icon(
+                          Icons.travel_explore_rounded,
+                          size: 52,
+                          color: AppColors.navy,
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 18),
+
+                    const Text(
+                      'Foundly',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: AppColors.navy,
+                        fontSize: 34,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+
+                    const SizedBox(height: 5),
+
+                    const Text(
+                      'Lost. Found. Reunited.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: AppColors.slate,
+                        fontSize: 15,
+                      ),
+                    ),
+
+                    const SizedBox(height: 30),
+
+                    // AUTH CARD
+                    Container(
+                      padding: const EdgeInsets.all(22),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            _signUp ? 'Create account' : 'Welcome back!',
+                            style: const TextStyle(
+                              color: AppColors.ink,
+                              fontSize: 25,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+
+                          const SizedBox(height: 6),
+
+                          Text(
+                            _signUp
+                                ? 'Join the campus community and reunite lost items.'
+                                : 'Sign in to continue to your campus community.',
+                            style: const TextStyle(
+                              color: AppColors.slate,
+                              fontSize: 14,
+                              height: 1.5,
+                            ),
+                          ),
+
+                          const SizedBox(height: 24),
+
+                          // LOGIN / REGISTER SELECTOR
+                          Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: BoxDecoration(
+                              color: AppColors.canvas,
+                              borderRadius: BorderRadius.circular(15),
+                            ),
+                            child: Row(
+                              children: [
+                                _tabButton(
+                                  label: 'Sign in',
+                                  selected: !_signUp,
+                                  onTap: () {
+                                    setState(() {
+                                      _signUp = false;
+                                      _error = null;
+                                    });
+                                  },
+                                ),
+                                _tabButton(
+                                  label: 'Create account',
+                                  selected: _signUp,
+                                  onTap: () {
+                                    setState(() {
+                                      _signUp = true;
+                                      _error = null;
+                                    });
+                                  },
+                                ),
+                              ],
+                            ),
+                          ),
+
+                          const SizedBox(height: 22),
+
+                          if (_signUp) ...[
+                            TextFormField(
+                              controller: _name,
+                              textCapitalization: TextCapitalization.words,
+                              textInputAction: TextInputAction.next,
+                              decoration: _inputDecoration(
+                                label: 'Display name',
+                                icon: Icons.person_outline,
+                              ),
+                              validator: (v) =>
+                              (v == null || v.trim().length < 2)
+                                  ? 'Enter your name'
+                                  : null,
+                            ),
+                            const SizedBox(height: 15),
+                          ],
+
+                          if (_signUp) ...[
+                            const SizedBox(height: 15),
+                            Text('Account type', style: TextStyle(color: AppColors.slate, fontWeight: FontWeight.w600)),
+                            RadioGroup<String>(
+                              groupValue: _role,
+                              onChanged: (value) {
+                                if (!_busy && value != null) {
+                                  setState(() => _role = value);
+                                }
+                              },
+                              child: const Column(
+                                children: [
+                                  RadioListTile<String>(
+                                    contentPadding: EdgeInsets.zero,
+                                    title: Text('Student'),
+                                    value: 'Student',
+                                  ),
+                                  RadioListTile<String>(
+                                    contentPadding: EdgeInsets.zero,
+                                    title: Text('Staff'),
+                                    value: 'Staff',
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+
+                          TextFormField(
+                            controller: _email,
+                            keyboardType: TextInputType.emailAddress,
+                            textInputAction: TextInputAction.next,
+                            decoration: _inputDecoration(
+                              label: 'Email address',
+                              icon: Icons.email_outlined,
+                            ),
+                            validator: (v) =>
+                            (v == null ||
+                                !v.contains('@') ||
+                                !v.contains('.'))
+                                ? 'Enter a valid email'
+                                : null,
+                          ),
+
+                          const SizedBox(height: 15),
+
+                          TextFormField(
+                            controller: _password,
+                            obscureText: _obscurePassword,
+                            textInputAction: TextInputAction.done,
+                            onFieldSubmitted: (_) => _submit(),
+                            decoration: _inputDecoration(
+                              label: 'Password',
+                              icon: Icons.lock_outline,
+                              suffixIcon: IconButton(
+                                onPressed: () {
+                                  setState(() {
+                                    _obscurePassword = !_obscurePassword;
+                                  });
+                                },
+                                icon: Icon(
+                                  _obscurePassword
+                                      ? Icons.visibility_outlined
+                                      : Icons.visibility_off_outlined,
+                                  color: AppColors.slate,
+                                ),
+                              ),
+                            ),
+                            validator: (v) =>
+                            (v == null || v.length < 6)
+                                ? 'At least 6 characters'
+                                : null,
+                          ),
+
+                          if (_error != null) ...[
+                            const SizedBox(height: 15),
+                            Container(
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFFEEEE),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Text(
+                                _error!,
+                                style: const TextStyle(
+                                  color: Colors.redAccent,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ),
+                          ],
+
+                          const SizedBox(height: 22),
+
+                          SizedBox(
+                            height: 54,
+                            child: FilledButton(
+                              onPressed: _busy ? null : _submit,
+                              style: FilledButton.styleFrom(
+                                backgroundColor: AppColors.navy,
+                                disabledBackgroundColor:
+                                AppColors.navy.withValues(alpha: 0.5),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                              ),
+                              child: _busy
+                                  ? const SizedBox(
+                                width: 21,
+                                height: 21,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                                  : Text(
+                                _signUp
+                                    ? 'Create account'
+                                    : 'Sign in',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 18),
+
+                    _demoNotice(),
+
+                    const SizedBox(height: 22),
+
+                    const Text(
+                      'Lost something? Found something?\n'
+                          'Let’s bring it back together.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: AppColors.slate,
+                        fontSize: 13,
+                        height: 1.6,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _tabButton({
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return Expanded(
+      child: GestureDetector(
+        onTap: _busy ? null : onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          padding: const EdgeInsets.symmetric(vertical: 13),
+          decoration: BoxDecoration(
+            color: selected ? AppColors.navy : Colors.transparent,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: selected ? Colors.white : AppColors.slate,
+              fontSize: 13,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -1,0 +1,65 @@
+
+class NotificationType {
+  static const match = 'MATCH';
+  static const claim = 'CLAIM';
+  static const response = 'RESPONSE';
+}
+
+class ClaimStatus {
+  static const pending = 'PENDING';
+  static const accepted = 'ACCEPTED';
+  static const declined = 'DECLINED';
+}
+
+class AppNotification {
+  final String id;
+  final String recipientUid;
+  final String fromUid;
+  final String fromName;
+  final String fromEmail;
+  final String type;
+  final String title;
+  final String body;
+  final String reportId;
+  final String otherReportId;
+  final int score;
+  final bool read;
+  final DateTime createdAt;
+
+  // Digunakan khusus untuk CLAIM.
+  final String claimStatus;
+
+  const AppNotification({
+    required this.id,
+    required this.recipientUid,
+    required this.fromUid,
+    required this.fromName,
+    required this.fromEmail,
+    required this.type,
+    required this.title,
+    required this.body,
+    required this.reportId,
+    required this.otherReportId,
+    required this.score,
+    required this.read,
+    required this.createdAt,
+    this.claimStatus = ClaimStatus.pending,
+  });
+
+  AppNotification asRead() => AppNotification(
+    id: id,
+    recipientUid: recipientUid,
+    fromUid: fromUid,
+    fromName: fromName,
+    fromEmail: fromEmail,
+    type: type,
+    title: title,
+    body: body,
+    reportId: reportId,
+    otherReportId: otherReportId,
+    score: score,
+    read: true,
+    createdAt: createdAt,
+    claimStatus: claimStatus,
+  );
+}

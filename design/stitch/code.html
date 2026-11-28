@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Foundly Campus - Lost &amp; Found Feed</title>
+<!-- Material Symbols Outlined -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Google Fonts: Plus Jakarta Sans -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS v3 with Plugins -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-error": "#ffffff",
+            "primary-container": "#1e3a8a",
+            "tertiary-fixed-dim": "#6bd8cb",
+            "surface-container-low": "#eff4ff",
+            "on-secondary-container": "#684000",
+            "on-tertiary": "#ffffff",
+            "error": "#ba1a1a",
+            "surface-dim": "#cbdbf5",
+            "surface-container": "#e5eeff",
+            "inverse-on-surface": "#eaf1ff",
+            "on-secondary": "#ffffff",
+            "surface-tint": "#4059aa",
+            "inverse-surface": "#213145",
+            "on-primary-fixed-variant": "#264191",
+            "primary": "#00236f",
+            "on-primary": "#ffffff",
+            "on-tertiary-fixed-variant": "#005049",
+            "on-primary-fixed": "#00164e",
+            "surface-container-high": "#dce9ff",
+            "primary-fixed": "#dce1ff",
+            "surface-container-highest": "#d3e4fe",
+            "on-primary-container": "#90a8ff",
+            "on-background": "#0b1c30",
+            "tertiary-fixed": "#89f5e7",
+            "surface": "#f8f9ff",
+            "surface-variant": "#d3e4fe",
+            "on-tertiary-container": "#4ebdb0",
+            "error-container": "#ffdad6",
+            "secondary-container": "#fea619",
+            "tertiary": "#00312c",
+            "on-tertiary-fixed": "#00201d",
+            "on-surface": "#0b1c30",
+            "on-surface-variant": "#444651",
+            "tertiary-container": "#004942",
+            "secondary-fixed": "#ffddb8",
+            "on-secondary-fixed-variant": "#653e00",
+            "primary-fixed-dim": "#b6c4ff",
+            "outline-variant": "#c5c5d3",
+            "secondary-fixed-dim": "#ffb95f",
+            "on-secondary-fixed": "#2a1700",
+            "background": "#f8f9ff",
+            "outline": "#757682",
+            "inverse-primary": "#b6c4ff",
+            "surface-bright": "#f8f9ff",
+            "on-error-container": "#93000a",
+            "secondary": "#855300",
+            "surface-container-lowest": "#ffffff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xl": "2rem",
+            "gutter": "1rem",
+            "margin": "1rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem",
+            "gutter-sm": "0.75rem",
+            "margin-tablet": "1.5rem",
+            "space-lg": "1.5rem",
+            "margin-desktop": "2rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "body-md": ["Plus Jakarta Sans"],
+            "display": ["Plus Jakarta Sans"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "label-lg": ["Plus Jakarta Sans"],
+            "label-sm": ["Plus Jakarta Sans"],
+            "label-md": ["Plus Jakarta Sans"],
+            "body-lg": ["Plus Jakarta Sans"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "body-sm": ["Plus Jakarta Sans"],
+            "headline-lg-mobile": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "display": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "headline-lg": ["30px", { "lineHeight": "38px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "letterSpacing": "0.01em", "fontWeight": "600" }],
+            "label-sm": ["10px", { "lineHeight": "14px", "letterSpacing": "0.04em", "fontWeight": "700" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "letterSpacing": "0em", "fontWeight": "600" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "body-sm": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "headline-lg-mobile": ["26px", { "lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .material-symbols-outlined[style*="font-variation-settings: 'FILL' 1;"] {
+      font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+    /* Hide scrollbars in horizontal chips carousel */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-surface antialiased font-body-md text-body-md min-h-screen pb-28 selection:bg-primary-fixed selection:text-primary">
+<!-- TOP APP BAR -->
+<header class="sticky top-0 z-40 bg-surface-container-lowest/95 backdrop-blur-md shadow-sm">
+<div class="flex justify-between items-center w-full px-gutter py-space-sm max-w-7xl mx-auto">
+<div class="flex items-center gap-space-sm">
+<div class="w-10 h-10 rounded-xl bg-surface-container-low text-primary flex items-center justify-center shadow-sm">
+<span class="material-symbols-outlined text-primary" data-icon="school">school</span>
+</div>
+<div class="flex flex-col">
+<span class="text-headline-sm font-headline-sm font-bold text-primary tracking-tight">Foundly Campus</span>
+<span class="text-label-sm font-label-sm text-outline tracking-wider flex items-center gap-1">
+<span class="inline-block w-1.5 h-1.5 rounded-full bg-secondary-container"></span>
+            Central Hall Portal
+          </span>
+</div>
+</div>
+<!-- User profile & notifications -->
+<div class="flex items-center gap-2">
+<button aria-label="Notifications" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low transition-colors relative">
+<span class="material-symbols-outlined text-on-surface-variant" data-icon="notifications">notifications</span>
+<span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-error"></span>
+</button>
+<div class="w-10 h-10 rounded-full ring-2 ring-surface-container-high overflow-hidden shadow-sm">
+<img class="w-full h-full object-cover" data-alt="Close-up portrait of a cheerful female university student with curly brown hair, wearing a navy blue collegiate blazer and smiling warmly against a bright campus library interior background. The image has crisp natural lighting and warm collegiate atmosphere." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBw6bGlghM9ug72UJ0UlY_Iszmfgbl9MiKVI0MY0WKhVkVYvUQGUGyzCZh3i7HdUEQyGW2IRk0o7-v8lue9JzaV-nGqIow0s-xDo9AVyqU07rBuBDZulDYzV647myLul8YQAgiWTG3ed3tsQeDN8FqENk474ZdbrGcXaEOo1JOC1RgX1Ud9Ryr59nrjYsEZmAg-8jar69Rj5hSw4TfxlcGLyjBwigAEwZIkMH2lJhA6ey_Y55OgDslJ"/>
+</div>
+</div>
+</div>
+<!-- Integrated Search Input Component -->
+<div class="px-gutter pb-space-sm max-w-7xl mx-auto">
+<div class="relative flex items-center w-full">
+<span class="material-symbols-outlined absolute left-3.5 text-outline text-lg pointer-events-none" data-icon="search">search</span>
+<input class="w-full h-12 pl-10 pr-10 bg-surface-container-low/70 border border-outline-variant/60 rounded-xl font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary focus:bg-surface-container-lowest transition-all" placeholder="Search items, tags (e.g. MacBook, Hydro Flask, keys)..." type="text"/>
+<button aria-label="Voice or Filter search" class="absolute right-3 text-outline hover:text-primary transition-colors flex items-center justify-center">
+<span class="material-symbols-outlined text-lg" data-icon="tune">tune</span>
+</button>
+</div>
+<!-- Category Filter Tabs Horizontal List -->
+<div class="flex items-center gap-2 pt-space-sm overflow-x-auto no-scrollbar">
+<button class="px-3.5 py-1.5 rounded-full font-label-md text-label-md bg-primary text-on-primary whitespace-nowrap shadow-sm active:scale-95 transition-all">
+          All
+        </button>
+<button class="px-3.5 py-1.5 rounded-full font-label-md text-label-md bg-surface-container text-on-surface-variant hover:bg-surface-container-high whitespace-nowrap flex items-center gap-1.5 active:scale-95 transition-all">
+<span class="w-2 h-2 rounded-full bg-error"></span>
+          Lost (32)
+        </button>
+<button class="px-3.5 py-1.5 rounded-full font-label-md text-label-md bg-surface-container text-on-surface-variant hover:bg-surface-container-high whitespace-nowrap flex items-center gap-1.5 active:scale-95 transition-all">
+<span class="w-2 h-2 rounded-full bg-tertiary-container"></span>
+          Found (19)
+        </button>
+<button class="px-3.5 py-1.5 rounded-full font-label-md text-label-md bg-surface-container text-on-surface-variant hover:bg-surface-container-high whitespace-nowrap flex items-center gap-1 active:scale-95 transition-all">
+<span class="material-symbols-outlined text-sm" data-icon="bookmark">bookmark</span>
+          My Reports
+        </button>
+</div>
+</div>
+</header>
+<!-- MAIN CANVAS -->
+<main class="max-w-7xl mx-auto px-gutter pt-space-md space-y-5">
+<!-- HERO ASSISTANCE BANNER -->
+<section class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary-container via-primary to-primary text-on-primary p-space-md shadow-md">
+<!-- Decorative background university crest or subtle geometric rings -->
+<div class="absolute -right-10 -bottom-10 w-44 h-44 rounded-full bg-surface-container-lowest/5 pointer-events-none blur-xl"></div>
+<div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+<div class="space-y-1.5 max-w-xl">
+<div class="inline-flex items-center gap-1.5 bg-surface-container-lowest/15 backdrop-blur-sm px-2.5 py-0.5 rounded-full text-on-primary font-label-sm text-label-sm border border-surface-container-lowest/20">
+<span class="material-symbols-outlined text-xs text-secondary-fixed" data-icon="campaign">campaign</span>
+<span>Community Lost &amp; Found Bulletin</span>
+</div>
+<h2 class="font-headline-sm text-headline-sm font-bold tracking-tight text-white leading-snug">
+            Somebody somewhere knows something!
+          </h2>
+<p class="font-body-sm text-body-sm text-primary-fixed leading-relaxed">
+            Lost something near the Library today? Check recent found items or ping campus security instantly.
+          </p>
+</div>
+<div class="flex items-center gap-2.5 pt-1 md:pt-0">
+<button class="h-11 px-5 rounded-xl bg-secondary-container text-on-secondary-container font-label-lg text-label-lg font-bold shadow-md hover:bg-secondary-fixed active:scale-95 transition-all flex items-center justify-center gap-1.5">
+<span class="material-symbols-outlined text-lg" data-icon="add_circle">add_circle</span>
+            Report Item
+          </button>
+<button class="h-11 px-4 rounded-xl bg-surface-container-lowest/15 hover:bg-surface-container-lowest/25 text-white font-label-md text-label-md backdrop-blur-sm border border-surface-container-lowest/20 active:scale-95 transition-all flex items-center gap-1">
+<span class="material-symbols-outlined text-base" data-icon="help_center">help_center</span>
+            Guidelines
+          </button>
+</div>
+</div>
+</section>
+<!-- CAMPUS LOCATION QUICK SELECTOR (CHIP CAROUSEL) -->
+<section class="space-y-2">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-outline tracking-wider font-bold">SELECT CAMPUS ZONE</span>
+<button class="font-label-md text-label-md text-primary font-semibold flex items-center gap-0.5 hover:underline">
+<span class="material-symbols-outlined text-sm" data-icon="my_location">my_location</span>
+          Near me
+        </button>
+</div>
+<div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
+<!-- Active Chip -->
+<button class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full font-label-md text-label-md bg-primary-fixed text-primary border border-primary/20 shadow-xs whitespace-nowrap active:scale-95 transition-all">
+<span class="material-symbols-outlined text-sm" data-icon="apartment">apartment</span>
+          All Campuses
+        </button>
+<button class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full font-label-md text-label-md bg-surface-container-lowest text-on-surface-variant border border-outline-variant hover:border-primary/40 shadow-xs whitespace-nowrap active:scale-95 transition-all">
+<span class="material-symbols-outlined text-sm text-outline" data-icon="local_library">local_library</span>
+          Central Library 3F
+        </button>
+<button class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full font-label-md text-label-md bg-surface-container-lowest text-on-surface-variant border border-outline-variant hover:border-primary/40 shadow-xs whitespace-nowrap active:scale-95 transition-all">
+<span class="material-symbols-outlined text-sm text-outline" data-icon="biotech">biotech</span>
+          Science Hall B
+        </button>
+<button class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full font-label-md text-label-md bg-surface-container-lowest text-on-surface-variant border border-outline-variant hover:border-primary/40 shadow-xs whitespace-nowrap active:scale-95 transition-all">
+<span class="material-symbols-outlined text-sm text-outline" data-icon="restaurant">restaurant</span>
+          Main Cafeteria
+        </button>
+<button class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full font-label-md text-label-md bg-surface-container-lowest text-on-surface-variant border border-outline-variant hover:border-primary/40 shadow-xs whitespace-nowrap active:scale-95 transition-all">
+<span class="material-symbols-outlined text-sm text-outline" data-icon="diversity_3">diversity_3</span>
+          Student Center
+        </button>
+</div>
+</section>
+<!-- LIVE CAMPUS FEED -->
+<section class="space-y-4">
+<div class="flex items-center justify-between pt-1">
+<div>
+<h3 class="font-headline-sm text-headline-sm font-bold text-on-surface tracking-tight">Recent Incident Reports</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Live updates across campus zones within last 24 hours</p>
+</div>
+<div class="flex items-center gap-1 text-outline font-label-md text-label-md">
+<span>Sort:</span>
+<button class="font-bold text-primary flex items-center">
+            Newest
+            <span class="material-symbols-outlined text-sm" data-icon="arrow_drop_down">arrow_drop_down</span>
+</button>
+</div>
+</div>
+<!-- FEED GRID -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+<!-- CARD 1: LOST - Space Gray MacBook Pro 14" (With AI Match Pulse Banner) -->
+<article class="bg-surface-container-lowest rounded-2xl border border-outline-variant/60 shadow-sm hover:shadow-md transition-shadow overflow-hidden flex flex-col justify-between">
+<div>
+<!-- AI Pulse Banner -->
+<div class="bg-primary/10 border-b border-primary/15 px-4 py-2 flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="relative flex h-2.5 w-2.5">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
+<span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-primary"></span>
+</span>
+<span class="font-label-sm text-label-sm font-bold text-primary uppercase tracking-wide">
+                  Potential Match Detected (92%)
+                </span>
+</div>
+<button class="font-label-sm text-label-sm font-bold text-primary underline">Compare Item</button>
+</div>
+<!-- Content Area -->
+<div class="p-4 space-y-3.5">
+<div class="flex items-start justify-between gap-3">
+<div class="flex items-center gap-2">
+<!-- LOST Pill Badge -->
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-label-sm text-label-sm bg-error-container text-error font-bold">
+<span class="w-1.5 h-1.5 rounded-full bg-error"></span>
+                    LOST
+                  </span>
+<span class="text-label-sm font-label-sm text-outline uppercase tracking-wider">Electronics</span>
+</div>
+<!-- Status Pill OPEN -->
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full font-label-sm text-label-sm bg-surface-container text-primary font-bold">
+                  OPEN
+                </span>
+</div>
+<!-- Main Title & Location -->
+<div class="flex gap-3">
+<div class="relative w-24 h-24 rounded-xl overflow-hidden bg-surface-container-low flex-shrink-0 border border-outline-variant/40 flex items-center justify-center">
+<img class="w-full h-full object-cover" data-alt="A sleek Space Gray 14-inch MacBook Pro sitting on a light oak university library desk with notebooks and a soft reading lamp in the blurred background. Clean, high-tech modern lighting with soft reflections on the aluminum casing." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBIzenMdnMYHC_rdASpW5U84yXo9EfMyP5XOtkJP2uHOyQ44h-80AQeA3mYXa4mBYwR_ID4G7e2BXzAHbfjVWOC8j2xXCTFcU2T-yOpoVTnwIEp4-e3krtm7St4Kd6isIO_XzxNOS6OSXuefnvnwTn_tWxoup2aCzgMMQ3dkGhL0XvDaVof-DkS5YT5EY0uAOiSnr1Ot0_hkIN2C0BbSx0WYcrpczvGcmEbOuzO3jE6QklLGVRij2Zn"/>
+<span class="absolute bottom-1 right-1 bg-surface-container-lowest/90 backdrop-blur-sm rounded-md p-1 shadow-xs text-primary">
+<span class="material-symbols-outlined text-xs" data-icon="laptop_mac">laptop_mac</span>
+</span>
+</div>
+<div class="flex-1 min-w-0 space-y-1">
+<h4 class="font-headline-sm text-headline-sm font-bold text-on-surface leading-tight truncate">
+                    Space Gray MacBook Pro 14"
+                  </h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-1">
+<span class="material-symbols-outlined text-sm text-outline" data-icon="location_on">location_on</span>
+<span class="truncate">Central Library, 2nd Fl Quiet Zone</span>
+</p>
+<p class="font-body-sm text-body-sm text-outline flex items-center gap-1">
+<span class="material-symbols-outlined text-sm" data-icon="schedule">schedule</span>
+<span>25 mins ago by <strong>Alafta</strong></span>
+</p>
+</div>
+</div>
+<!-- Item Notes Snippet -->
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-2 bg-surface-container-low/50 p-2.5 rounded-lg border border-outline-variant/30">
+                Has stickers on the top cover: GitHub octocat and University Hackathon 2024. Left in carrel #42.
+              </p>
+</div>
+</div>
+<!-- Card Footer Actions -->
+<div class="px-4 py-3 bg-surface border-t border-outline-variant/40 flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-outline flex items-center gap-1">
+<span class="material-symbols-outlined text-sm" data-icon="visibility">visibility</span> 48 views
+            </span>
+<div class="flex items-center gap-2">
+<button class="px-3 py-1.5 rounded-lg border border-outline-variant text-on-surface font-label-md text-label-md hover:bg-surface-container-low transition-colors">
+                Share
+              </button>
+<button class="px-3.5 py-1.5 rounded-lg bg-primary text-on-primary font-label-md text-label-md font-semibold hover:bg-primary-container active:scale-95 transition-all">
+                I Found This
+              </button>
+</div>
+</div>
+</article>
+<!-- CARD 2: FOUND - Blue Lanyard with Student ID (Rayhan M.) -->
+<article class="bg-surface-container-lowest rounded-2xl border border-outline-variant/60 shadow-sm hover:shadow-md transition-shadow overflow-hidden flex flex-col justify-between">
+<div class="p-4 space-y-3.5">
+<div class="flex items-start justify-between gap-3">
+<div class="flex items-center gap-2">
+<!-- FOUND Pill Badge -->
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-label-sm text-label-sm bg-tertiary-fixed text-tertiary font-bold">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span>
+                  FOUND
+                </span>
+<span class="text-label-sm font-label-sm text-outline uppercase tracking-wider">Keys &amp; IDs</span>
+</div>
+<!-- Status Pill MATCHED -->
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full font-label-sm text-label-sm bg-secondary-fixed text-on-secondary-container font-bold">
+                MATCHED
+              </span>
+</div>
+<!-- Main Title & Location -->
+<div class="flex gap-3">
+<div class="relative w-24 h-24 rounded-xl overflow-hidden bg-surface-container-low flex-shrink-0 border border-outline-variant/40 flex items-center justify-center">
+<img class="w-full h-full object-cover" data-alt="A navy blue collegiate nylon lanyard with two silver locker keys and a laminated university student ID card resting on a clean cafeteria wooden dining surface. Soft daylight fills the scene with shallow depth of field focusing on the metal clasp." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDbmcL1yBpluIdUvZ89BL3VgzaGJnF-FhR3htmq_vP1FfdaBpKJ7Tq6hGq8lfhq0yw_e_Q7pvOzdHU15e6jzWRU_PPxXmd1wGY8dm0N_jX57UVi-1rkAeoHKByKKBMj3EJvOT66RA1CUIjXZVCPpEQCOjt7Ewp57gsphcbESVO0UinXtWj3jIzTAdKTjsry6CCP6UDvIZ9Gwaat4z_ZA3J_BCDCa9sBpjU3C1tb0Kfgcpjdwb8BXXYH"/>
+<span class="absolute bottom-1 right-1 bg-surface-container-lowest/90 backdrop-blur-sm rounded-md p-1 shadow-xs text-primary">
+<span class="material-symbols-outlined text-xs" data-icon="badge">badge</span>
+</span>
+</div>
+<div class="flex-1 min-w-0 space-y-1">
+<h4 class="font-headline-sm text-headline-sm font-bold text-on-surface leading-tight truncate">
+                  Blue Lanyard with Student ID (Rayhan M.)
+                </h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-1">
+<span class="material-symbols-outlined text-sm text-outline" data-icon="location_on">location_on</span>
+<span class="truncate">Cafeteria Table #14</span>
+</p>
+<p class="font-body-sm text-body-sm text-outline flex items-center gap-1">
+<span class="material-symbols-outlined text-sm" data-icon="schedule">schedule</span>
+<span>1 hour ago by <strong>Maha</strong></span>
+</p>
+</div>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-2 bg-surface-container-low/50 p-2.5 rounded-lg border border-outline-variant/30">
+              Handed over to Central Dining Info Desk. Contains dorm key fob and magnetic meal card.
+            </p>
+</div>
+<!-- Card Footer Actions -->
+<div class="px-4 py-3 bg-surface border-t border-outline-variant/40 flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-tertiary font-semibold flex items-center gap-1">
+<span class="material-symbols-outlined text-sm" data-icon="verified_user">verified_user</span> Turn-in Secured
+            </span>
+<div class="flex items-center gap-2">
+<button class="px-3.5 py-1.5 rounded-lg bg-secondary-container text-on-secondary-container font-label-md text-label-md font-bold hover:bg-secondary-fixed active:scale-95 transition-all">
+                Claim Item
+              </button>
+</div>
+</div>
+</article>
+<!-- CARD 3: LOST - Hydro Flask Water Bottle - Olive Green -->
+<article class="bg-surface-container-lowest rounded-2xl border border-outline-variant/60 shadow-sm hover:shadow-md transition-shadow overflow-hidden flex flex-col justify-between">
+<div class="p-4 space-y-3.5">
+<div class="flex items-start justify-between gap-3">
+<div class="flex items-center gap-2">
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-label-sm text-label-sm bg-error-container text-error font-bold">
+<span class="w-1.5 h-1.5 rounded-full bg-error"></span>
+                  LOST
+                </span>
+<span class="text-label-sm font-label-sm text-outline uppercase tracking-wider">Personal Gear</span>
+</div>
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full font-label-sm text-label-sm bg-surface-container text-primary font-bold">
+                OPEN
+              </span>
+</div>
+<div class="flex gap-3">
+<div class="relative w-24 h-24 rounded-xl overflow-hidden bg-surface-container-low flex-shrink-0 border border-outline-variant/40 flex items-center justify-center">
+<img class="w-full h-full object-cover" data-alt="An olive green stainless steel insulated Hydro Flask water bottle with a black wide mouth flex cap sitting on a polished wooden lecture hall desk. The lighting is crisp and academic, highlighting a small trail scratch on the base of the bottle." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBSgmJ0J4z47pJ1aNelTWYPW74gE_owCJj1-Gh9CQd-KFUejyagJczJ293vlXOrQO3lPjM6Fzoi74i1ngJbeIUy4LAChYYiA9EJXcW1q9-QEPG-xVonf2_Cn3rRx56LS9y0YCDuEQ-lI6kLbwOJLic93OnZT92qnko_KSBSrbfVAKhGUglDL4a9ytioxvN6lkGX0Aa40JH3XaFYGysiPmAT-xEyt2SdPDks2HqMP1bIORPbfvJPxDhm"/>
+<span class="absolute bottom-1 right-1 bg-surface-container-lowest/90 backdrop-blur-sm rounded-md p-1 shadow-xs text-primary">
+<span class="material-symbols-outlined text-xs" data-icon="local_drink">local_drink</span>
+</span>
+</div>
+<div class="flex-1 min-w-0 space-y-1">
+<h4 class="font-headline-sm text-headline-sm font-bold text-on-surface leading-tight truncate">
+                  Hydro Flask Water Bottle - Olive Green
+                </h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-1">
+<span class="material-symbols-outlined text-sm text-outline" data-icon="location_on">location_on</span>
+<span class="truncate">Engineering Hall 102 (Auditorium)</span>
+</p>
+<p class="font-body-sm text-body-sm text-outline flex items-center gap-1">
+<span class="material-symbols-outlined text-sm" data-icon="schedule">schedule</span>
+<span>3 hrs ago by <strong>Marcus T.</strong></span>
+</p>
+</div>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-2 bg-surface-container-low/50 p-2.5 rounded-lg border border-outline-variant/30">
+              32 oz bottle with black straw lid. Has a small national park sticker on back side.
+            </p>
+</div>
+<div class="px-4 py-3 bg-surface border-t border-outline-variant/40 flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-outline flex items-center gap-1">
+<span class="material-symbols-outlined text-sm" data-icon="visibility">visibility</span> 19 views
+            </span>
+<div class="flex items-center gap-2">
+<button class="px-3.5 py-1.5 rounded-lg bg-primary text-on-primary font-label-md text-label-md font-semibold hover:bg-primary-container active:scale-95 transition-all">
+                I Found This
+              </button>
+</div>
+</div>
+</article>
+<!-- CARD 4: FOUND - Casio Scientific Calculator fx-991EX (RESOLVED) -->
+<article class="bg-surface-container-lowest rounded-2xl border border-outline-variant/60 shadow-sm hover:shadow-md transition-shadow overflow-hidden flex flex-col justify-between opacity-90">
+<div class="p-4 space-y-3.5">
+<div class="flex items-start justify-between gap-3">
+<div class="flex items-center gap-2">
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-label-sm text-label-sm bg-tertiary-fixed text-tertiary font-bold">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span>
+                  FOUND
+                </span>
+<span class="text-label-sm font-label-sm text-outline uppercase tracking-wider">Class Supplies</span>
+</div>
+<!-- Status Pill RESOLVED -->
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-label-sm text-label-sm bg-tertiary-fixed-dim text-on-tertiary-fixed-variant font-bold">
+<span class="material-symbols-outlined text-xs" data-icon="check_circle" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+                RESOLVED
+              </span>
+</div>
+<div class="flex gap-3">
+<div class="relative w-24 h-24 rounded-xl overflow-hidden bg-surface-container-low flex-shrink-0 border border-outline-variant/40 flex items-center justify-center">
+<img class="w-full h-full object-cover" data-alt="A Casio scientific calculator fx-991EX with solar cells on top, sitting beside engineering graph paper and a mechanical pencil in a modern university math lab. Clean overhead diffused lighting with crisp academic aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDL2OUdrOB9nIpJd0TjDG8COohbpLHh7B_mHB3KfETraFmzRevuT_O4IizsnEVeoddIkG5xP923tiT5IQZU---NjsOAqPWIEOGkcSjqXK_G9BFS9WmY65ffn7pU1dv_LGFonXE_LxpuO70Ri48lzzavOlnvWQpIZ6np2poovDM2Iu7UThbsvskH5dUaMg-8XJTh0BBvYwoNPGXOI96MDzG95t6bjn5kh0_RmROLWkNzN7bHs_gdMC_7"/>
+<span class="absolute bottom-1 right-1 bg-surface-container-lowest/90 backdrop-blur-sm rounded-md p-1 shadow-xs text-primary">
+<span class="material-symbols-outlined text-xs" data-icon="calculate">calculate</span>
+</span>
+</div>
+<div class="flex-1 min-w-0 space-y-1">
+<h4 class="font-headline-sm text-headline-sm font-bold text-on-surface leading-tight truncate">
+                  Casio Scientific Calculator fx-991EX
+                </h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-1">
+<span class="material-symbols-outlined text-sm text-outline" data-icon="location_on">location_on</span>
+<span class="truncate">Math Lab 4, Desk 12</span>
+</p>
+<p class="font-body-sm text-body-sm text-outline flex items-center gap-1">
+<span class="material-symbols-outlined text-sm" data-icon="task_alt">task_alt</span>
+<span>Returned to owner by TA Sam</span>
+</p>
+</div>
+</div>
+<p class="font-body-sm text-body-sm text-outline line-clamp-1 bg-surface-container-low/40 p-2 rounded-lg">
+              Owner showed matching serial number at Math Department front reception.
+            </p>
+</div>
+<div class="px-4 py-3 bg-surface border-t border-outline-variant/40 flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-outline flex items-center gap-1">
+<span class="material-symbols-outlined text-sm" data-icon="lock">lock</span> Case Closed
+            </span>
+<button class="px-3 py-1.5 rounded-lg border border-outline-variant text-outline font-label-md text-label-md cursor-not-allowed">
+              Archived
+            </button>
+</div>
+</article>
+</div>
+</section>
+<!-- CAMPUS SECURITY HOTLINE / LOST DESK CALLOUT -->
+<section class="bg-surface-container-low border border-outline-variant/60 rounded-2xl p-4 flex items-center justify-between gap-4">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-surface-container-lowest text-primary flex items-center justify-center shadow-xs">
+<span class="material-symbols-outlined text-primary" data-icon="shield">shield</span>
+</div>
+<div>
+<h4 class="font-label-lg text-label-lg font-bold text-primary">Need Urgent Dispatch Help?</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Campus Safety Office: Central Hall Rm 101 · Open 24/7</p>
+</div>
+</div>
+<button class="h-9 px-3.5 rounded-xl bg-primary text-on-primary font-label-md text-label-md font-semibold hover:bg-primary-container active:scale-95 transition-all whitespace-nowrap flex items-center gap-1">
+<span class="material-symbols-outlined text-base" data-icon="call">call</span>
+        Call Desk
+      </button>
+</section>
+</main>
+<!-- CONTEXTUAL FLOATING ACTION BUTTON (REPORT ITEM) -->
+<div class="fixed right-5 bottom-20 z-40">
+<button class="flex items-center gap-2 h-14 px-5 rounded-full bg-secondary-container text-on-secondary-container shadow-lg hover:shadow-xl hover:bg-secondary-fixed active:scale-95 transition-all font-label-lg text-label-lg font-bold border-2 border-surface-container-lowest">
+<span class="material-symbols-outlined text-2xl font-bold" data-icon="add">add</span>
+<span class="tracking-wide">Report Item</span>
+</button>
+</div>
+<!-- BOTTOM NAVBAR (SHARED COMPONENT - ACTIVE: HOME) -->
+<nav aria-label="Main Navigation" class="fixed bottom-0 left-0 w-full z-50 flex justify-around items-center h-16 px-gutter pb-safe max-w-7xl mx-auto bg-surface-container-lowest/95 backdrop-blur-md shadow-lg">
+<!-- Tab 1: Home (ACTIVE) -->
+<a class="flex flex-col items-center justify-center text-primary font-label-sm active:scale-95 transition-transform duration-150 relative" href="#">
+<span class="material-symbols-outlined text-2xl" data-icon="home" style="font-variation-settings: 'FILL' 1;">home</span>
+<span class="text-label-sm font-label-sm font-bold mt-0.5">Home</span>
+<!-- Subtle Active Accent Indicator -->
+<span class="absolute -top-1 w-4 h-1 rounded-full bg-primary"></span>
+</a>
+<!-- Tab 2: Search (INACTIVE) -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant font-label-sm hover:text-primary active:scale-95 transition-transform duration-150" href="#">
+<span class="material-symbols-outlined text-2xl" data-icon="search">search</span>
+<span class="text-label-sm font-label-sm mt-0.5">Search</span>
+</a>
+<!-- Tab 3: Report (INACTIVE) -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant font-label-sm hover:text-primary active:scale-95 transition-transform duration-150" href="#">
+<span class="material-symbols-outlined text-2xl text-secondary-container" data-icon="add_circle" style="font-variation-settings: 'FILL' 1;">add_circle</span>
+<span class="text-label-sm font-label-sm font-semibold mt-0.5">Report</span>
+</a>
+<!-- Tab 4: Alerts (INACTIVE) -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant font-label-sm hover:text-primary active:scale-95 transition-transform duration-150 relative" href="#">
+<span class="material-symbols-outlined text-2xl" data-icon="notifications">notifications</span>
+<span class="text-label-sm font-label-sm mt-0.5">Alerts</span>
+<span class="absolute top-0 right-2 w-2 h-2 rounded-full bg-error"></span>
+</a>
+<!-- Tab 5: Profile (INACTIVE) -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant font-label-sm hover:text-primary active:scale-95 transition-transform duration-150" href="#">
+<span class="material-symbols-outlined text-2xl" data-icon="person">person</span>
+<span class="text-label-sm font-label-sm mt-0.5">Profile</span>
+</a>
+</nav>
+</body></html>
