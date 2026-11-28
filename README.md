@@ -1,86 +1,122 @@
-# Foundly Campus - Campus Lost & Found (Group 6, SSS project)
+# Foundly Campus (TEMU)
 
-Flutter + Dart Android app. Firebase Authentication + Cloud Firestore for real-time data.
-SSS: *"Somebody, somewhere, at the right time knows something."*
+Foundly Campus is a campus lost-and-found Android app for reporting lost or found items, browsing reports, and helping owners reconnect with their belongings.
 
-> **HONEST STATUS:** This source code was written WITHOUT access to a Flutter SDK, so it has
-> **never been compiled, analyzed, run or built into an APK**. Expect to fix a few small errors
-> on first run. Everything in `docs/CHECKLIST.md` is marked accordingly.
+> “Somebody, somewhere, at the right time knows something.”
 
-## Two modes
-| Mode | Setting in `lib/config.dart` | Needs Firebase? | Use for |
-|---|---|---|---|
-| **Demo** (default) | `kUseFirebase = false` | No | Testing the UI/flow on ONE phone/emulator. Data is in memory, resets on app restart. |
-| **Firebase** | `kUseFirebase = true` | Yes (`docs/FIREBASE_SETUP.md`) | The real project and the 2-device demo. |
+## Main features
 
-Demo accounts: `alafta@demo.test`, `maha@demo.test`, `rayhan@demo.test`, password `demo1234`.
+- Email and password account registration and sign-in.
+- Create and browse lost/found reports with category, description, and location.
+- Candidate matching between lost and found reports.
+- In-app match and handover request/response notifications.
+- Private verification details stored separately from public report details.
+- Local SQLite and SharedPreferences support for local history/cache and offline inbox features.
+- Offline nearby messaging, speech-to-text/text-to-speech, location, camera and on-device image labeling support.
 
-## 1. Prerequisites (your laptop)
-1. Flutter SDK (stable) - https://docs.flutter.dev/get-started/install
-2. Android Studio (installs the Android SDK) and an emulator or a phone with USB debugging
-3. Run `flutter doctor` and fix every red item for **Android**
+Photo upload to Firebase Storage, push notifications/FCM, chat, and AI image matching are not implemented.
 
-## 2. Create the Android shell and add our code
-This zip contains only our code (no `android/` folder - `flutter create` generates it).
-```bash
-flutter create foundly_campus --org com.group6 --platforms android
-cd foundly_campus
-# Now copy these from the zip INTO this folder, replacing existing files:
-#   lib/  test/  pubspec.yaml  analysis_options.yaml  firestore.rules  firebase.json  docs/  README.md
-flutter pub get
-```
-If `pub get` fails on versions: delete the three `firebase_*` / `cloud_firestore` lines in
-`pubspec.yaml`, then run `flutter pub add firebase_core firebase_auth cloud_firestore google_fonts`.
+## Technology
 
-## 3. Check and run (demo mode)
-```bash
-dart format lib test
-flutter analyze        # paste any errors to your AI assistant / mentor to fix
-flutter test           # runs the matching unit tests
-flutter run            # starts in DEMO mode
-```
+- Flutter and Dart for the application.
+- Firebase Authentication and Cloud Firestore for account and shared report data.
+- SQLite (`sqflite`) and SharedPreferences for local data.
+- Android native host: Kotlin `MainActivity` extends Flutter's `FlutterActivity`.
 
-## 4. Switch to Firebase
-Follow `docs/FIREBASE_SETUP.md`, then set `kUseFirebase = true` in `lib/config.dart`.
+## Demo and Firebase modes
 
-## 5. Build the APK
-```bash
-flutter build apk --release
-# result: build/app/outputs/flutter-apk/app-release.apk  -> copy to the phone and install
-```
-(Debug build for quick tests: `flutter build apk --debug`.)
+The mode is selected in `lib/config.dart`:
+
+- **Demo:** `kUseFirebase = false`. Uses in-memory demo data on one device; new data resets when the app process closes. Demo accounts are documented in `lib/services/demo_repository.dart`.
+- **Firebase:** `kUseFirebase = true`. Uses Firebase Authentication and Cloud Firestore configured through `lib/firebase_options.dart` and `android/app/google-services.json`.
+
+Firebase project configuration and Firestore security rules must correspond to the intended Firebase project. Rules are in `firestore.rules`.
+
+## Android Activity and Intent
+
+The launcher Activity is declared in `android/app/src/main/AndroidManifest.xml` and implemented by `android/app/src/main/kotlin/com/example/foundly_campus/MainActivity.kt`, which extends `FlutterActivity`.
+
+The Profile screen's **Contact support** action opens the device email app via a `mailto:` intent.
+
+## Registration role control
+
+The Create Account form in `lib/screens/auth_screen.dart` includes a functional Student/Staff radio group, defaulting to Student. The selected role is passed through the repository sign-up method and saved as `role` in the Firebase user profile. Sign-in does not display or use this selection. Demo account credentials and sign-in behavior remain unchanged.
+
+## Testing and release build
+
+- `flutter analyze`: completed successfully with **No issues found**.
+- Flutter tests are available under `test/`; run them with `flutter test`. Test execution results are not claimed here.
+- The release APK was successfully built and tested on an Android emulator.
 
 ## Project structure
+
 ```
 lib/
-  main.dart                 app start, sign-in gate
-  config.dart               kUseFirebase switch + global `repo`
-  models/                   Report, AppNotification (plain Dart)
+  main.dart                   App startup and authentication gate
+  config.dart                 Demo/Firebase mode switch
+  firebase_options.dart       FlutterFire client configuration
+  models/                     Report and notification models
   services/
-    repository.dart         interface used by ALL screens
-    firebase_repository.dart  real Firebase (Auth + Firestore)
-    demo_repository.dart      in-memory demo mode
-    matching.dart           transparent matching rules (unit tested)
-  screens/                  auth, home(+bottom bar), lost tab, form, detail, notifications, profile
-  theme.dart                colours/fonts from the Google Stitch design
-  widgets/                  common (loading/empty/error, badges), report_card, handover dialog
-firestore.rules             security rules (deploy them!)
-test/matching_test.dart     unit tests for matching
-design/stitch/              original Google Stitch export (reference only)
-docs/                       setup, checklist, tests, report draft, presentation, tasks, DESIGN_NOTES.md
+    repository.dart           Shared repository interface
+    firebase_repository.dart  Firebase Auth and Firestore implementation
+    demo_repository.dart      In-memory demo implementation
+    local_store.dart          SQLite and local preferences
+    matching.dart             Lost/found matching logic
+    ...                       Nearby, location, image, speech, and URP services
+  screens/                    Auth, home, reports, detail, notifications, profile
+  widgets/                    Reusable cards, handover UI, and common widgets
+android/
+  app/src/main/               Android manifest, Kotlin Activity, and resources
+firestore.rules               Firestore access and validation rules
+test/                         Flutter tests
+docs/                         Setup, testing, checklist, report, and presentation notes
+design/stitch/                Design reference exports
 ```
 
-## Dependencies (UNVERIFIED versions - see pubspec.yaml)
-`firebase_core ^4.0.0`, `firebase_auth ^6.0.0`, `cloud_firestore ^6.0.0`, `google_fonts ^6.2.1` (Stitch font), `flutter_lints ^5.0.0`.
-After your first successful `pub get`, copy the exact versions from `pubspec.lock` into your report.
+## Setup and run
 
-## UI design
-The home screen follows the Google Stitch design - see `docs/DESIGN_NOTES.md` for what was applied and what was left out.
+### Prerequisites
 
-## Features NOT implemented (by design, MVP first)
-Photo upload (Firebase Storage), push notifications (FCM) and Cloud Functions, chat, GPS, AI image matching.
+Install Flutter stable, Android Studio with Android SDK, and an Android emulator or device. Check setup with:
 
----
+```sh
+flutter doctor
+```
 
-## Update: lecturer requirements added
-See `docs/CHANGES.md` for the full list (URP + Local SI, TTS, STT, camera + ML Kit, GPS, SQLite/SharedPreferences, Nearby offline mode, shake sensor) and the bugs fixed.
+### Run in demo mode
+
+From the project root:
+
+```sh
+flutter pub get
+flutter analyze
+flutter test
+flutter run
+```
+
+The app starts in the mode set by `lib/config.dart`. Demo mode does not require Firebase.
+
+### Configure Firebase mode
+
+1. Create or select the Firebase project intended for this app.
+2. Register the Android application package and configure Firebase Authentication Email/Password.
+3. Configure Firestore and review/deploy `firestore.rules` for that project.
+4. Generate/update FlutterFire configuration and Android `google-services.json`.
+5. Set `kUseFirebase = true` in `lib/config.dart`.
+6. Run `flutter pub get`, then launch with `flutter run`.
+
+Keep service-account credentials and signing keys private. Do not commit local SDK configuration or private signing files.
+
+### Build a release APK
+
+```sh
+flutter build apk --release
+```
+
+Output: `build/app/outputs/flutter-apk/app-release.apk`.
+
+## GitHub repository
+
+Git remote configured for this project:
+
+[https://github.com/Llafta/foundly-campus](https://github.com/Llafta/foundly-campus)
