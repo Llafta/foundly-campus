@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../config.dart';
 import '../models/report.dart';
+import '../services/local_store.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/report_card.dart';
@@ -29,286 +30,176 @@ class _ProfileTabState extends State<ProfileTab> {
 
   @override
   Widget build(BuildContext context) {
-    final u = repo.currentUser;
-
-    if (u == null) {
-      return const SizedBox.shrink();
-    }
+    final user = repo.currentUser;
+    if (user == null) return const SizedBox.shrink();
 
     return StreamBuilder<List<Report>>(
       stream: _stream,
-      builder: (context, snap) {
-        final mine = (snap.data ?? const <Report>[])
-            .where((r) => r.ownerUid == u.uid)
+      builder: (context, snapshot) {
+        final reports = (snapshot.data ?? const <Report>[])
+            .where((report) => report.ownerUid == user.uid)
             .toList();
-
-        final lostCount = mine.where((r) => r.isLost).length;
-
-        final foundCount = mine.where((r) => !r.isLost).length;
-
-        final done =
-            mine.where((r) => r.status == ReportStatus.resolved).length;
+        final lost = reports.where((report) => report.isLost).length;
+        final found = reports.where((report) => !report.isLost).length;
+        final resolved = reports
+            .where((report) => report.status == ReportStatus.resolved)
+            .length;
 
         return ListView(
-          padding: const EdgeInsets.fromLTRB(
-            16,
-            18,
-            16,
-            32,
-          ),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
           children: [
-            // ----------------------------------------------------------
-            // PROFILE HEADER
-            // ----------------------------------------------------------
-            Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceContainerLow,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: AppColors.outlineVariant.withValues(alpha: 0.4),
-                ),
-                boxShadow: AppColors.cardShadow,
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 58,
-                    height: 58,
-                    decoration: const BoxDecoration(
-                      color: AppColors.darkNavy,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.person_rounded,
-                      color: Colors.white,
-                      size: 28,
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          u.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppText.display(
-                              size: 20, weight: FontWeight.w700),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          u.email,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style:
-                              Theme.of(context).textTheme.bodySmall?.copyWith(
-                                    color: AppColors.slate,
-                                  ),
-                        ),
-                        const SizedBox(height: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 9,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: repo.isDemo
-                                ? AppColors.amber.withValues(alpha: 0.18)
-                                : AppColors.teal.withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Text(
-                            repo.isDemo ? 'DEMO MODE' : 'FIREBASE LIVE',
-                            style: TextStyle(
-                              color: AppColors.navy,
-                              fontSize: 10,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            const SizedBox(height: 14),
-
-            // ----------------------------------------------------------
-            // URP (reputation points judged by Local SI)
-            // ----------------------------------------------------------
-            UrpCard(uid: u.uid),
-
-            const SizedBox(height: 14),
-
-            // ----------------------------------------------------------
-            // STATS
-            // ----------------------------------------------------------
-            Row(
-              children: [
-                _stat(
-                  context,
-                  '$lostCount',
-                  'Lost',
-                ),
-                const SizedBox(width: 8),
-                _stat(
-                  context,
-                  '$foundCount',
-                  'Found',
-                ),
-                const SizedBox(width: 8),
-                _stat(
-                  context,
-                  '$done',
-                  'Resolved',
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 14),
-
-            // ----------------------------------------------------------
-            // CONTACT SUPPORT
-            // ----------------------------------------------------------
-            OutlinedButton.icon(
-              onPressed: _contactSupport,
-              icon: const Icon(Icons.email_outlined, size: 19),
-              label: const Text('Contact support'),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.navy,
-                minimumSize: const Size(double.infinity, 44),
-                side: const BorderSide(color: AppColors.border),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-            ),
+            _accountHeader(user.name, user.email),
+            const SizedBox(height: 12),
+            UrpCard(uid: user.uid),
+            const SizedBox(height: 12),
+            Row(children: [
+              _stat(context, '$lost', 'Lost'),
+              const SizedBox(width: 8),
+              _stat(context, '$found', 'Found'),
+              const SizedBox(width: 8),
+              _stat(context, '$resolved', 'Resolved'),
+            ]),
+            const SizedBox(height: 20),
+            Text('Preferences', style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 8),
-
-            // ----------------------------------------------------------
-            // SIGN OUT
-            // ----------------------------------------------------------
-            OutlinedButton.icon(
-              onPressed: () => repo.signOut(),
-              icon: const Icon(
-                Icons.logout_rounded,
-                size: 19,
-              ),
-              label: const Text(
-                'Sign out',
-                style: TextStyle(
-                  fontWeight: FontWeight.w700,
+            _preferences(),
+            const SizedBox(height: 16),
+            Row(children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _contactSupport,
+                  icon: const Icon(Icons.mail_outline_rounded, size: 18),
+                  label: const Text('Support'),
                 ),
               ),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.navy,
-                minimumSize: const Size(
-                  double.infinity,
-                  44,
-                ),
-                side: const BorderSide(
-                  color: AppColors.border,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+              const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: repo.signOut,
+                  icon: const Icon(Icons.logout_rounded, size: 18),
+                  label: const Text('Sign out'),
                 ),
               ),
-            ),
-
-            const SizedBox(height: 26),
-
-            // ----------------------------------------------------------
-            // REPORT HISTORY
-            // ----------------------------------------------------------
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'My report history',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.ink,
-                        ),
-                  ),
-                ),
-                if (mine.isNotEmpty)
-                  Text(
-                    '${mine.length} total',
+            ]),
+            const SizedBox(height: 24),
+            Row(children: [
+              Expanded(
+                child: Text('My reports',
+                    style: Theme.of(context).textTheme.titleMedium),
+              ),
+              if (reports.isNotEmpty)
+                Text('${reports.length}',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: AppColors.slate,
-                        ),
-                  ),
-              ],
-            ),
-
+                        )),
+            ]),
             const SizedBox(height: 10),
-
-            if (snap.hasError)
-              ErrorView(
-                message: 'Could not load history.\n${snap.error}',
-              )
-            else if (!snap.hasData)
+            if (snapshot.hasError)
+              ErrorView(message: 'Could not load history.\n${snapshot.error}')
+            else if (!snapshot.hasData)
               const Padding(
                 padding: EdgeInsets.all(24),
                 child: LoadingView(),
               )
-            else if (mine.isEmpty)
+            else if (reports.isEmpty)
               const Padding(
-                padding: EdgeInsets.all(24),
+                padding: EdgeInsets.symmetric(vertical: 20),
                 child: EmptyView(
                   icon: Icons.history_rounded,
-                  message: 'You have not posted any reports yet.',
+                  message: 'Your reports will appear here.',
                 ),
               )
             else
-              for (final r in mine) ReportCard(report: r),
+              for (final report in reports) ReportCard(report: report),
           ],
         );
       },
     );
   }
 
-  Widget _stat(
-    BuildContext context,
-    String value,
-    String label,
-  ) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(
-          vertical: 14,
-          horizontal: 6,
-        ),
+  Widget _accountHeader(String name, String email) => Container(
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: AppColors.border,
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Row(children: [
+          const CircleAvatar(
+            radius: 25,
+            backgroundColor: AppColors.darkNavy,
+            child: Icon(Icons.person_rounded, color: Colors.white),
           ),
-        ),
-        child: Column(
-          children: [
-            Text(
-              value,
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.navy,
-                  ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: AppColors.slate,
-                  ),
-            ),
-          ],
-        ),
+          const SizedBox(width: 12),
+          Expanded(
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppText.display(size: 18, weight: FontWeight.w700)),
+              const SizedBox(height: 3),
+              Text(email,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: AppColors.slate,
+                      )),
+            ]),
+          ),
+          const SizedBox(width: 8),
+          Text(repo.isDemo ? 'DEMO' : 'LIVE',
+              style: const TextStyle(
+                color: AppColors.secondary,
+                fontSize: 10,
+                fontWeight: FontWeight.w800,
+              )),
+        ]),
+      );
+
+  Widget _preferences() {
+    final store = LocalStore.instance;
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border),
       ),
+      child: Column(children: [
+        SwitchListTile(
+          secondary: const Icon(Icons.volume_up_outlined),
+          title: const Text('Voice alerts'),
+          subtitle: const Text('Read new matches aloud'),
+          value: store.ttsEnabled,
+          onChanged: (value) async {
+            await store.setTtsEnabled(value);
+            if (mounted) setState(() {});
+          },
+        ),
+      ]),
     );
   }
+
+  Widget _stat(BuildContext context, String value, String label) => Expanded(
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Column(children: [
+            Text(value,
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      color: AppColors.darkNavy,
+                      fontWeight: FontWeight.w800,
+                    )),
+            const SizedBox(height: 2),
+            Text(label,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: AppColors.slate,
+                    )),
+          ]),
+        ),
+      );
 }

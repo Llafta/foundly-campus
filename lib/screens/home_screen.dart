@@ -47,28 +47,6 @@ class _HomeScreenState extends State<HomeScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 
-  // Keep all tabs mounted so demo single-subscription streams stay alive.
-  Widget _tabView(int i, Widget child) {
-    final active = _index == i;
-    return IgnorePointer(
-      ignoring: !active,
-      child: TickerMode(
-        enabled: active,
-        child: AnimatedOpacity(
-          opacity: active ? 1 : 0,
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeOutCubic,
-          child: AnimatedSlide(
-            offset: active ? Offset.zero : const Offset(0, 0.02),
-            duration: const Duration(milliseconds: 200),
-            curve: Curves.easeOutCubic,
-            child: child,
-          ),
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     const titles = ['', 'Lost items', 'Notifications', 'My profile'];
@@ -80,28 +58,24 @@ class _HomeScreenState extends State<HomeScreen> {
             .toList();
         final unread = unreadList.length;
         return Scaffold(
-          extendBody: true,
+          extendBody: false,
           appBar: _index == 0 || _index == 2
               ? null
               : AppBar(title: Text(titles[_index])),
           body: Stack(
             children: [
-              Column(children: [
-                Expanded(
-                  child: Stack(
-                    children: [
-                      _tabView(
-                          0,
-                          ReportsTab(
-                              unread: unread,
-                              onOpenAlerts: () => setState(() => _index = 2))),
-                      _tabView(1, const LostTab()),
-                      _tabView(2, const NotificationsTab()),
-                      _tabView(3, const ProfileTab()),
-                    ],
+              IndexedStack(
+                index: _index,
+                children: [
+                  ReportsTab(
+                    unread: unread,
+                    onOpenAlerts: () => setState(() => _index = 2),
                   ),
-                ),
-              ]),
+                  const LostTab(),
+                  const NotificationsTab(),
+                  const ProfileTab(),
+                ],
+              ),
               Positioned.fill(
                 child: IgnorePointer(
                   ignoring: !_reportMenuOpen,
@@ -178,8 +152,12 @@ class _BottomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    const navHeight = 80.0;
+    const reportMenuHeight = 140.0;
+    final expanded = reportMenuOpen;
     return SizedBox(
-      height: 250,
+      height: navHeight + bottomInset + (expanded ? reportMenuHeight + 16 : 0),
       child: Stack(
         clipBehavior: Clip.none,
         alignment: Alignment.bottomCenter,
@@ -187,7 +165,7 @@ class _BottomBar extends StatelessWidget {
           Positioned(
             left: 10,
             right: 10,
-            bottom: 80,
+            bottom: navHeight + bottomInset + 8,
             child: IgnorePointer(
               ignoring: !reportMenuOpen,
               child: AnimatedOpacity(
@@ -202,7 +180,7 @@ class _BottomBar extends StatelessWidget {
                     duration: const Duration(milliseconds: 250),
                     curve: Curves.easeOutBack,
                     child: SizedBox(
-                      height: 130,
+                      height: reportMenuHeight,
                       child: Stack(
                         clipBehavior: Clip.none,
                         alignment: Alignment.topCenter,
@@ -243,51 +221,56 @@ class _BottomBar extends StatelessWidget {
               ),
             ),
           ),
-          Material(
-            color: Colors.white,
-            elevation: 8,
-            child: SafeArea(
-              top: false,
-              child: SizedBox(
-                height: 80,
-                child: Row(children: [
-                  _item(Icons.home_outlined, Icons.home, 'Home', 0),
-                  _item(Icons.search, Icons.search, 'Lost', 1),
-                  Expanded(
-                    child: InkWell(
-                      onTap: onToggleReportMenu,
-                      child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            AnimatedRotation(
-                              turns: reportMenuOpen ? 0.125 : 0,
-                              duration: const Duration(milliseconds: 250),
-                              child: Container(
-                                width: 56,
-                                height: 56,
-                                decoration: BoxDecoration(
-                                  color: AppColors.darkNavy,
-                                  shape: BoxShape.circle,
-                                  boxShadow: AppColors.cardShadow,
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: Material(
+              color: Colors.white,
+              elevation: 4,
+              child: Padding(
+                padding: EdgeInsets.only(bottom: bottomInset),
+                child: SizedBox(
+                  height: navHeight,
+                  child: Row(children: [
+                    _item(Icons.home_outlined, Icons.home, 'Home', 0),
+                    _item(Icons.search, Icons.search, 'Lost', 1),
+                    Expanded(
+                      child: InkWell(
+                        onTap: onToggleReportMenu,
+                        child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              AnimatedRotation(
+                                turns: reportMenuOpen ? 0.125 : 0,
+                                duration: const Duration(milliseconds: 250),
+                                child: Container(
+                                  width: 56,
+                                  height: 56,
+                                  decoration: BoxDecoration(
+                                    color: AppColors.gold,
+                                    shape: BoxShape.circle,
+                                    boxShadow: AppColors.cardShadow,
+                                  ),
+                                  child: const Icon(Icons.add,
+                                      size: 32, color: AppColors.darkNavy),
                                 ),
-                                child: const Icon(Icons.add,
-                                    size: 32, color: Colors.white),
                               ),
-                            ),
-                            const SizedBox(height: 2),
-                            const Text('Report',
-                                style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w800,
-                                    color: Color(0xFF0B2545))),
-                          ]),
+                              const SizedBox(height: 2),
+                              const Text('Report',
+                                  style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w800,
+                                      color: AppColors.darkNavy)),
+                            ]),
+                      ),
                     ),
-                  ),
-                  _item(Icons.notifications_outlined, Icons.notifications,
-                      'Alerts', 2,
-                      badge: unread),
-                  _item(Icons.person_outline, Icons.person, 'Profile', 3),
-                ]),
+                    _item(Icons.notifications_outlined, Icons.notifications,
+                        'Alerts', 2,
+                        badge: unread),
+                    _item(Icons.person_outline, Icons.person, 'Profile', 3),
+                  ]),
+                ),
               ),
             ),
           ),
@@ -304,52 +287,63 @@ class _BottomBar extends StatelessWidget {
     required Color iconColor,
     required VoidCallback onTap,
   }) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Material(
-          color: color,
-          shape: const CircleBorder(),
-          elevation: 7,
-          shadowColor: const Color(0x440B2545),
-          child: InkWell(
-            onTap: onTap,
-            customBorder: const CircleBorder(),
-            child: SizedBox(
-              width: 68,
-              height: 68,
-              child: Icon(icon, color: iconColor, size: 30),
+    return Semantics(
+      button: true,
+      label: '$label. $subtitle',
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(18),
+          child: Padding(
+            padding: const EdgeInsets.all(4),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Material(
+                  color: color,
+                  shape: const CircleBorder(),
+                  elevation: 7,
+                  shadowColor: const Color(0x440B2545),
+                  child: SizedBox(
+                    width: 68,
+                    height: 68,
+                    child: Icon(icon, color: iconColor, size: 30),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Material(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  elevation: 4,
+                  child: SizedBox(
+                    width: 148,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 9),
+                      child: Column(
+                        children: [
+                          Text(label,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                  color: Color(0xFF0B2545),
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w800)),
+                          const SizedBox(height: 2),
+                          Text(subtitle,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                  color: Color(0xFF475569), fontSize: 11)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
-        const SizedBox(height: 8),
-        Material(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          elevation: 4,
-          child: SizedBox(
-            width: 148,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-              child: Column(
-                children: [
-                  Text(label,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                          color: Color(0xFF0B2545),
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 2),
-                  Text(subtitle,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                          color: Color(0xFF475569), fontSize: 11)),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ],
+      ),
     );
   }
 }
@@ -436,18 +430,18 @@ class _ReportsTabState extends State<ReportsTab> {
       onChanged: (_) => setState(() {}),
       decoration: InputDecoration(
         hintText: 'Search items or places',
-        prefixIcon: const Icon(Icons.search, color: Color(0xFF0096FF)),
+        prefixIcon: const Icon(Icons.search, color: AppColors.secondary),
         filled: true,
         fillColor: Colors.white,
         isDense: true,
         contentPadding: const EdgeInsets.symmetric(vertical: 9),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(18),
-          borderSide: const BorderSide(color: Color(0xFFD6EFFF)),
+          borderSide: const BorderSide(color: AppColors.border),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(18),
-          borderSide: const BorderSide(color: Color(0xFF0096FF), width: 1.5),
+          borderSide: const BorderSide(color: AppColors.darkNavy, width: 1.5),
         ),
       ),
     );
@@ -456,7 +450,7 @@ class _ReportsTabState extends State<ReportsTab> {
       IconButton(
         tooltip: 'Safety tips',
         onPressed: _guidelines,
-        icon: const Icon(Icons.info_outline, color: Color(0xFF0B2545)),
+        icon: const Icon(Icons.info_outline, color: AppColors.darkNavy),
       ),
       IconButton(
         tooltip: 'Notifications',
@@ -465,19 +459,19 @@ class _ReportsTabState extends State<ReportsTab> {
           isLabelVisible: widget.unread > 0,
           label: Text('${widget.unread}'),
           child: const Icon(Icons.notifications_outlined,
-              color: Color(0xFF0B2545)),
+              color: AppColors.darkNavy),
         ),
       ),
       CircleAvatar(
         radius: 17,
-        backgroundColor: const Color(0xFF0B2545),
+        backgroundColor: AppColors.darkNavy,
         child: Text(name.isEmpty ? '?' : name[0].toUpperCase(),
             style: const TextStyle(color: Colors.white)),
       ),
     ];
 
     return Material(
-      color: const Color(0xFFF8FAFC),
+      color: AppColors.offWhite,
       child: SafeArea(
         bottom: false,
         child: Padding(
@@ -492,7 +486,7 @@ class _ReportsTabState extends State<ReportsTab> {
                         style: TextStyle(
                             fontSize: 19,
                             fontWeight: FontWeight.w900,
-                            color: Color(0xFF0B2545))),
+                            color: AppColors.darkNavy)),
                     const SizedBox(width: 12),
                     Expanded(child: SizedBox(height: 42, child: searchField)),
                     const SizedBox(width: 8),
@@ -522,7 +516,7 @@ class _ReportsTabState extends State<ReportsTab> {
                           style: TextStyle(
                               fontSize: 22,
                               fontWeight: FontWeight.w900,
-                              color: Color(0xFF0B2545),
+                              color: AppColors.darkNavy,
                               letterSpacing: 1)),
                     ),
                     IconButton(
@@ -530,7 +524,7 @@ class _ReportsTabState extends State<ReportsTab> {
                       onPressed: () => Navigator.of(context).push(
                           MaterialPageRoute(
                               builder: (_) => const OfflineScreen())),
-                      icon: const Icon(Icons.radar, color: Color(0xFF0B2545)),
+                      icon: const Icon(Icons.radar, color: AppColors.darkNavy),
                     ),
                     ...utilities,
                   ],
@@ -543,7 +537,7 @@ class _ReportsTabState extends State<ReportsTab> {
   Widget _chip(String label, String value) {
     final selected = _filter == value;
     final activeColor =
-        value == 'ALL' ? const Color(0xFF0B2545) : const Color(0xFF0096FF);
+        value == 'ALL' ? AppColors.darkNavy : AppColors.secondary;
     return Padding(
       padding: const EdgeInsets.only(right: 8),
       child: ChoiceChip(
@@ -554,11 +548,10 @@ class _ReportsTabState extends State<ReportsTab> {
         labelStyle: TextStyle(
             fontSize: 13,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            color: selected ? Colors.white : const Color(0xFF0B2545)),
+            color: selected ? Colors.white : AppColors.darkNavy),
         backgroundColor: Colors.white,
         selectedColor: activeColor,
-        side:
-            BorderSide(color: selected ? activeColor : const Color(0xFFD6EFFF)),
+        side: BorderSide(color: selected ? activeColor : AppColors.border),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       ),
@@ -591,9 +584,7 @@ class _ReportsTabState extends State<ReportsTab> {
                 .toList();
             final list = _apply(all, uid);
             return ListView(
-                padding: EdgeInsets.only(
-                  bottom: MediaQuery.paddingOf(context).bottom + 112,
-                ),
+                padding: const EdgeInsets.only(bottom: 24),
                 children: [
                   if (MediaQuery.orientationOf(context) !=
                       Orientation.landscape) ...[
@@ -607,7 +598,7 @@ class _ReportsTabState extends State<ReportsTab> {
                           decoration: InputDecoration(
                             hintText: 'Search items or places',
                             prefixIcon: const Icon(Icons.search,
-                                color: Color(0xFF0096FF)),
+                                color: AppColors.secondary),
                             filled: true,
                             fillColor: Colors.white,
                             contentPadding:
@@ -615,12 +606,12 @@ class _ReportsTabState extends State<ReportsTab> {
                             enabledBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(18),
                               borderSide:
-                                  const BorderSide(color: Color(0xFFD6EFFF)),
+                                  const BorderSide(color: AppColors.border),
                             ),
                             focusedBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(18),
                               borderSide: const BorderSide(
-                                  color: Color(0xFF0096FF), width: 1.5),
+                                  color: AppColors.darkNavy, width: 1.5),
                             ),
                           ),
                         ),
@@ -678,13 +669,13 @@ class _ReportsTabState extends State<ReportsTab> {
                           const SizedBox(height: 8),
                           const Text('Nothing here yet.',
                               style: TextStyle(
-                                  color: Color(0xFF0B2545),
+                                  color: AppColors.darkNavy,
                                   fontSize: 21,
                                   fontWeight: FontWeight.w800)),
                           const SizedBox(height: 5),
                           const Text('Tap + Report to add one.',
                               style: TextStyle(
-                                  color: Color(0xFF52637A), fontSize: 14)),
+                                  color: AppColors.slate, fontSize: 14)),
                         ],
                       ),
                     )
@@ -696,7 +687,7 @@ class _ReportsTabState extends State<ReportsTab> {
                             child: Text(
                                 'Showing ${list.length} ${_filter == 'FOUND' ? 'found' : ''} items',
                                 style: const TextStyle(
-                                    color: Color(0xFF0B2545),
+                                    color: AppColors.darkNavy,
                                     fontWeight: FontWeight.w700))),
                         const Icon(Icons.tune_rounded,
                             color: Color(0xFF0096FF), size: 18),
@@ -708,7 +699,7 @@ class _ReportsTabState extends State<ReportsTab> {
                         Expanded(
                             child: Text('Fresh finds & lost around you',
                                 style: TextStyle(
-                                    color: Color(0xFF0B2545),
+                                    color: AppColors.darkNavy,
                                     fontSize: 19,
                                     fontWeight: FontWeight.w800))),
                         SizedBox(

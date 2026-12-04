@@ -22,10 +22,13 @@ Future<void> main() async {
   await TtsService.instance.init();
   try {
     if (kUseFirebase) {
-      await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+      await Firebase.initializeApp(
+          options: DefaultFirebaseOptions.currentPlatform);
       if (kUseEmulator) {
         FirebaseFirestore.instance.useFirestoreEmulator(
-          defaultTargetPlatform == TargetPlatform.android ? '10.0.2.2' : '127.0.0.1',
+          defaultTargetPlatform == TargetPlatform.android
+              ? '10.0.2.2'
+              : '127.0.0.1',
           8080,
         );
       }
@@ -56,7 +59,7 @@ class FoundlyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Foundly Campus',
+      title: 'TEMU',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
       home: const AuthGate(),
@@ -80,7 +83,10 @@ class _AuthGateState extends State<AuthGate> {
     return StreamBuilder<AppUser?>(
       stream: _stream,
       builder: (context, snap) {
-        if (snap.hasError) return Scaffold(body: ErrorView(message: 'Sign-in error: ${snap.error}'));
+        if (snap.hasError) {
+          return Scaffold(
+              body: ErrorView(message: 'Sign-in error: ${snap.error}'));
+        }
         if (snap.connectionState == ConnectionState.waiting) {
           return const Scaffold(body: LoadingView());
         }

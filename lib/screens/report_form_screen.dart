@@ -530,294 +530,293 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
                 ]),
               ),
               const SizedBox(height: 14),
-              if (_type == ReportType.found)
-                Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(26),
-                    border: Border.all(color: const Color(0xFFD6EFFF)),
-                    boxShadow: const [
-                      BoxShadow(
-                          color: Color(0x100B2545),
-                          blurRadius: 18,
-                          offset: Offset(0, 6))
-                    ],
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(children: [
-                        Icon(Icons.photo_library_outlined,
-                            color: _type == ReportType.lost
-                                ? const Color(0xFF0096FF)
-                                : const Color(0xFFEAB308)),
-                        const SizedBox(width: 8),
-                        const Text('Add Evidence',
-                            style: TextStyle(
-                                color: Color(0xFF0B2545),
-                                fontSize: 18,
-                                fontWeight: FontWeight.w800)),
-                      ]),
-                      const SizedBox(height: 4),
-                      const Text('Help others recognize the item.',
-                          style: TextStyle(
-                              color: Color(0xFF64748B), fontSize: 13)),
-                      const SizedBox(height: 14),
-                      _aiTools(),
-                      const SizedBox(height: 24),
-                      Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(26),
+                  border: Border.all(color: const Color(0xFFD6EFFF)),
+                  boxShadow: const [
+                    BoxShadow(
+                        color: Color(0x100B2545),
+                        blurRadius: 18,
+                        offset: Offset(0, 6))
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(children: [
+                      Icon(Icons.photo_library_outlined,
                           color: _type == ReportType.lost
-                              ? const Color(0xFFEFF6FF)
-                              : const Color(0xFFFFFBEB),
-                          borderRadius: BorderRadius.circular(18),
-                          border: Border.all(
-                              color: _type == ReportType.lost
-                                  ? const Color(0xFFD6EFFF)
-                                  : const Color(0xFFFDE68A)),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Row(children: [
-                              Icon(Icons.sell_outlined,
-                                  color: _type == ReportType.lost
-                                      ? const Color(0xFF0096FF)
-                                      : const Color(0xFFEAB308)),
-                              const SizedBox(width: 8),
-                              const Text('Item Information',
-                                  style: TextStyle(
-                                      color: Color(0xFF0B2545),
-                                      fontSize: 17,
-                                      fontWeight: FontWeight.w800)),
-                            ]),
-                            const SizedBox(height: 14),
-                            _sectionTitle('Category', required: true),
-                            const SizedBox(height: 8),
-                            DropdownButtonFormField<String>(
-                              initialValue: _category,
-                              decoration:
-                                  _dropdownDecoration(Icons.category_outlined),
-                              hint: const Text('Choose a category'),
-                              items: kCategories
-                                  .map((c) => DropdownMenuItem(
-                                      value: c, child: Text(c)))
-                                  .toList(),
-                              onChanged: (value) => setState(() {
-                                _category = value;
-                                _chipError = false;
-                              }),
-                            ),
-                            const SizedBox(height: 14),
-                            _sectionTitle('Item Title', required: true),
-                            const SizedBox(height: 8),
-                            _minimalField(
-                              controller: _title,
-                              hint: 'e.g. Black Sony headphones',
-                              icon: Icons.edit_outlined,
-                              maxLength: 80,
-                              textInputAction: TextInputAction.next,
-                              validator: (v) => v == null || v.trim().length < 3
-                                  ? 'At least 3 characters'
-                                  : null,
-                            ),
-                            const SizedBox(height: 14),
-                            _sectionTitle('Description', required: true),
-                            const SizedBox(height: 8),
-                            _minimalField(
-                              controller: _desc,
-                              hint: _type == ReportType.lost
-                                  ? 'e.g. Left near the window seats. Matte black pair with a blue case.'
-                                  : 'e.g. Found near the court. Brown leather key fob with a car logo.',
-                              maxLength: 300,
-                              maxLines: 3,
-                            ),
-                          ],
-                        ),
+                              ? const Color(0xFF0096FF)
+                              : const Color(0xFFEAB308)),
+                      const SizedBox(width: 8),
+                      const Text('Add Evidence',
+                          style: TextStyle(
+                              color: Color(0xFF0B2545),
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800)),
+                    ]),
+                    const SizedBox(height: 4),
+                    const Text('Help others recognize the item.',
+                        style:
+                            TextStyle(color: Color(0xFF64748B), fontSize: 13)),
+                    const SizedBox(height: 14),
+                    _aiTools(),
+                    const SizedBox(height: 24),
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: _type == ReportType.lost
+                            ? const Color(0xFFEFF6FF)
+                            : const Color(0xFFFFFBEB),
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(
+                            color: _type == ReportType.lost
+                                ? const Color(0xFFD6EFFF)
+                                : const Color(0xFFFDE68A)),
                       ),
-                      const SizedBox(height: 16),
-                      Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: AppColors.surfaceContainerLow,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                              color: AppColors.outlineVariant
-                                  .withValues(alpha: 0.4)),
-                          boxShadow: AppColors.cardShadow,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Row(children: [
-                              Icon(Icons.location_on_outlined,
-                                  color: _type == ReportType.lost
-                                      ? const Color(0xFF0096FF)
-                                      : const Color(0xFFEAB308)),
-                              const SizedBox(width: 8),
-                              Text(
-                                  _type == ReportType.lost
-                                      ? 'Loss Details'
-                                      : 'Found Details',
-                                  style: const TextStyle(
-                                      color: Color(0xFF0B2545),
-                                      fontSize: 17,
-                                      fontWeight: FontWeight.w800)),
-                            ]),
-                            const SizedBox(height: 14),
-                            _sectionTitle(
-                                _type == ReportType.lost
-                                    ? 'Last seen at'
-                                    : 'Where did you find it?',
-                                required: true),
-                            const SizedBox(height: 8),
-                            DropdownButtonFormField<String>(
-                              initialValue: _location,
-                              decoration:
-                                  _dropdownDecoration(Icons.place_outlined),
-                              hint: const Text('Choose a location'),
-                              items: kLocations
-                                  .map((l) => DropdownMenuItem(
-                                      value: l, child: Text(l)))
-                                  .toList(),
-                              onChanged: (value) => setState(() {
-                                _location = value;
-                                _chipError = false;
-                              }),
-                            ),
-                            if (_chipError)
-                              Padding(
-                                padding: const EdgeInsets.only(top: 8),
-                                child: Text(
-                                    'Please choose a category and a location.',
-                                    style: TextStyle(
-                                        color: cs.error, fontSize: 12)),
-                              ),
-                            const SizedBox(height: 14),
-                            _sectionTitle(_type == ReportType.lost
-                                ? 'When did you lose it?'
-                                : 'When did you find it?'),
-                            const SizedBox(height: 8),
-                            _timeCard(),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      _sectionTitle('Handover'),
-                      const SizedBox(height: 14),
-                      _minimalField(
-                        controller: _note,
-                        hint: 'Handover note',
-                        maxLength: 200,
-                        maxLines: 3,
-                        helperText: 'Suggest a safe, public place.',
-                      ),
-                      const SizedBox(height: 34),
-                      Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFFF4CC),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                              color: const Color(0xFFEAB308)
-                                  .withValues(alpha: 0.45)),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            const Text('Ownership check',
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(children: [
+                            Icon(Icons.sell_outlined,
+                                color: _type == ReportType.lost
+                                    ? const Color(0xFF0096FF)
+                                    : const Color(0xFFEAB308)),
+                            const SizedBox(width: 8),
+                            const Text('Item Information',
                                 style: TextStyle(
                                     color: Color(0xFF0B2545),
                                     fontSize: 17,
                                     fontWeight: FontWeight.w800)),
-                            const SizedBox(height: 6),
+                          ]),
+                          const SizedBox(height: 14),
+                          _sectionTitle('Category', required: true),
+                          const SizedBox(height: 8),
+                          DropdownButtonFormField<String>(
+                            initialValue: _category,
+                            decoration:
+                                _dropdownDecoration(Icons.category_outlined),
+                            hint: const Text('Choose a category'),
+                            items: kCategories
+                                .map((c) =>
+                                    DropdownMenuItem(value: c, child: Text(c)))
+                                .toList(),
+                            onChanged: (value) => setState(() {
+                              _category = value;
+                              _chipError = false;
+                            }),
+                          ),
+                          const SizedBox(height: 14),
+                          _sectionTitle('Item Title', required: true),
+                          const SizedBox(height: 8),
+                          _minimalField(
+                            controller: _title,
+                            hint: 'e.g. Black Sony headphones',
+                            icon: Icons.edit_outlined,
+                            maxLength: 80,
+                            textInputAction: TextInputAction.next,
+                            validator: (v) => v == null || v.trim().length < 3
+                                ? 'At least 3 characters'
+                                : null,
+                          ),
+                          const SizedBox(height: 14),
+                          _sectionTitle('Description', required: true),
+                          const SizedBox(height: 8),
+                          _minimalField(
+                            controller: _desc,
+                            hint: _type == ReportType.lost
+                                ? 'e.g. Left near the window seats. Matte black pair with a blue case.'
+                                : 'e.g. Found near the court. Brown leather key fob with a car logo.',
+                            maxLength: 300,
+                            maxLines: 3,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                            color: AppColors.outlineVariant
+                                .withValues(alpha: 0.4)),
+                        boxShadow: AppColors.cardShadow,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(children: [
+                            Icon(Icons.location_on_outlined,
+                                color: _type == ReportType.lost
+                                    ? const Color(0xFF0096FF)
+                                    : const Color(0xFFEAB308)),
+                            const SizedBox(width: 8),
                             Text(
-                              'Add three questions about details only the owner would know. Answers stay private; claimants see the questions only.',
-                              style: const TextStyle(
-                                  color: Color(0xFF475569),
-                                  fontSize: 13,
-                                  height: 1.4),
+                                _type == ReportType.lost
+                                    ? 'Loss Details'
+                                    : 'Found Details',
+                                style: const TextStyle(
+                                    color: Color(0xFF0B2545),
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w800)),
+                          ]),
+                          const SizedBox(height: 14),
+                          _sectionTitle(
+                              _type == ReportType.lost
+                                  ? 'Last seen at'
+                                  : 'Where did you find it?',
+                              required: true),
+                          const SizedBox(height: 8),
+                          DropdownButtonFormField<String>(
+                            initialValue: _location,
+                            decoration:
+                                _dropdownDecoration(Icons.place_outlined),
+                            hint: const Text('Choose a location'),
+                            items: kLocations
+                                .map((l) =>
+                                    DropdownMenuItem(value: l, child: Text(l)))
+                                .toList(),
+                            onChanged: (value) => setState(() {
+                              _location = value;
+                              _chipError = false;
+                            }),
+                          ),
+                          if (_chipError)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 8),
+                              child: Text(
+                                  'Please choose a category and a location.',
+                                  style:
+                                      TextStyle(color: cs.error, fontSize: 12)),
                             ),
-                            const SizedBox(height: 10),
-                            for (var i = 0; i < 3; i++) ...[
-                              _minimalField(
-                                  controller: _verificationQuestions[i],
-                                  hint: 'Question ${i + 1}',
-                                  icon: Icons.help_outline,
-                                  maxLength: 100,
-                                  maxLines: 1),
-                              const SizedBox(height: 8),
-                              _minimalField(
-                                  controller: _verificationAnswers[i],
-                                  hint: 'Private answer ${i + 1}',
-                                  icon: Icons.lock_outline,
-                                  maxLength: 100,
-                                  maxLines: 1),
-                            ],
+                          const SizedBox(height: 14),
+                          _sectionTitle(_type == ReportType.lost
+                              ? 'When did you lose it?'
+                              : 'When did you find it?'),
+                          const SizedBox(height: 8),
+                          _timeCard(),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    _sectionTitle('Handover'),
+                    const SizedBox(height: 14),
+                    _minimalField(
+                      controller: _note,
+                      hint: 'Handover note',
+                      maxLength: 200,
+                      maxLines: 3,
+                      helperText: 'Suggest a safe, public place.',
+                    ),
+                    const SizedBox(height: 34),
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFF4CC),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                            color: const Color(0xFFEAB308)
+                                .withValues(alpha: 0.45)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const Text('Ownership check',
+                              style: TextStyle(
+                                  color: Color(0xFF0B2545),
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w800)),
+                          const SizedBox(height: 6),
+                          Text(
+                            'Add three questions about details only the owner would know. Answers stay private; claimants see the questions only.',
+                            style: const TextStyle(
+                                color: Color(0xFF475569),
+                                fontSize: 13,
+                                height: 1.4),
+                          ),
+                          const SizedBox(height: 10),
+                          for (var i = 0; i < 3; i++) ...[
+                            _minimalField(
+                                controller: _verificationQuestions[i],
+                                hint: 'Question ${i + 1}',
+                                icon: Icons.help_outline,
+                                maxLength: 100,
+                                maxLines: 1),
+                            const SizedBox(height: 8),
+                            _minimalField(
+                                controller: _verificationAnswers[i],
+                                hint: 'Private answer ${i + 1}',
+                                icon: Icons.lock_outline,
+                                maxLength: 100,
+                                maxLines: 1),
                           ],
+                        ],
+                      ),
+                    ),
+                    if (_error != null)
+                      Padding(
+                        padding: const EdgeInsets.only(
+                          top: 12,
+                        ),
+                        child: Text(
+                          _error!,
+                          style: TextStyle(
+                            color: cs.error,
+                            fontSize: 13,
+                          ),
                         ),
                       ),
-                      if (_error != null)
-                        Padding(
-                          padding: const EdgeInsets.only(
-                            top: 12,
+                    const SizedBox(height: 24),
+                    SizedBox(
+                      height: 58,
+                      child: FilledButton.icon(
+                        onPressed: _saving ? null : _submit,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: _type == ReportType.lost
+                              ? const Color(0xFF0B2545)
+                              : const Color(0xFFEAB308),
+                          disabledBackgroundColor: AppColors.navy.withValues(
+                            alpha: 0.5,
                           ),
-                          child: Text(
-                            _error!,
-                            style: TextStyle(
-                              color: cs.error,
-                              fontSize: 13,
-                            ),
-                          ),
+                          shape: const StadiumBorder(),
                         ),
-                      const SizedBox(height: 24),
-                      SizedBox(
-                        height: 58,
-                        child: FilledButton.icon(
-                          onPressed: _saving ? null : _submit,
-                          style: FilledButton.styleFrom(
-                            backgroundColor: _type == ReportType.lost
-                                ? const Color(0xFF0B2545)
-                                : const Color(0xFFEAB308),
-                            disabledBackgroundColor: AppColors.navy.withValues(
-                              alpha: 0.5,
-                            ),
-                            shape: const StadiumBorder(),
-                          ),
-                          icon: _saving
-                              ? const SizedBox(
-                                  width: 19,
-                                  height: 19,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: Colors.white,
-                                  ),
-                                )
-                              : const Icon(
-                                  Icons.send_rounded,
+                        icon: _saving
+                            ? const SizedBox(
+                                width: 19,
+                                height: 19,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
                                   color: Colors.white,
                                 ),
-                          label: Text(
-                            _saving
-                                ? 'Posting...'
-                                : (_type == ReportType.lost
-                                    ? 'Post Lost Report'
-                                    : 'Post Found Report'),
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                              color: _type == ReportType.lost
-                                  ? Colors.white
-                                  : const Color(0xFF0B2545),
-                            ),
+                              )
+                            : const Icon(
+                                Icons.send_rounded,
+                                color: Colors.white,
+                              ),
+                        label: Text(
+                          _saving
+                              ? 'Posting...'
+                              : (_type == ReportType.lost
+                                  ? 'Post Lost Report'
+                                  : 'Post Found Report'),
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: _type == ReportType.lost
+                                ? Colors.white
+                                : const Color(0xFF0B2545),
                           ),
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
+              ),
             ],
           ),
         ),
