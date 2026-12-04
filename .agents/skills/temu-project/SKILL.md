@@ -36,6 +36,14 @@ TEMU is a campus lost-and-found app. Its central promise is to help an item retu
 5. Keep demo and Firebase modes usable. Update relevant tests when behavior changes and run the requested verification; report what was and was not run.
 6. Explain user-visible changes, important data/security implications, and any migration needed for existing Firestore documents.
 
+## Git checkpoints
+
+- Before editing, inspect `git status` and the current commit. Keep unrelated user changes out of the task.
+- For each coherent requested change, create a local commit after its requested checks pass. Use a clear message describing the change; this commit is the rollback point.
+- If the workspace already contains uncommitted changes, do not sweep them into a commit. Stage only files changed for the task, and preserve unrelated files as they are.
+- Do not push commits or rewrite published history unless the user asks. To undo a completed change safely, prefer `git revert <commit>` over resetting shared history.
+- Exclude generated logs, build output, credentials, and local secrets from commits.
+
 ## Current source of truth
 
 The code and Firestore rules are the source of truth for implemented behavior. `README.md` and planning documents may lag behind the app; verify claims in source before relying on them. The user's latest instruction takes precedence over this skill.
