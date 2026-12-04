@@ -118,4 +118,21 @@ void main() {
       expect(back.title, r.title);
     });
   });
+
+  group('Voice draft extraction', () {
+    test('extracts lost wallet near cafeteria', () {
+      final d = LocalSi.parseVoiceDraft('I lost my black wallet near the cafeteria.');
+      expect(d.type, ReportType.lost);
+      expect(d.category, 'Wallet / Cards');
+      expect(d.location, 'Cafeteria');
+      expect(d.title.toLowerCase(), contains('black wallet'));
+    });
+
+    test('extracts found keys in library', () {
+      final d = LocalSi.parseVoiceDraft('Found silver keys in the library');
+      expect(d.type, ReportType.found);
+      expect(d.category, 'Keys');
+      expect(d.location, 'Library');
+    });
+  });
 }

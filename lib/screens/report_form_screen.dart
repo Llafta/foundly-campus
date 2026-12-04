@@ -12,13 +12,24 @@ import '../services/local_si.dart';
 import '../services/location_service.dart';
 import '../services/repository.dart';
 import '../services/stt_service.dart';
-import '../services/tts_service.dart';
 import '../services/urp_service.dart';
 import '../theme.dart';
 import '../utils.dart';
 
 class ReportFormScreen extends StatefulWidget {
-  const ReportFormScreen({super.key});
+  final String initialType;
+  final String? initialTitle;
+  final String? initialDescription;
+  final String? initialCategory;
+  final String? initialLocation;
+  const ReportFormScreen({
+    super.key,
+    this.initialType = ReportType.lost,
+    this.initialTitle,
+    this.initialDescription,
+    this.initialCategory,
+    this.initialLocation,
+  });
 
   @override
   State<ReportFormScreen> createState() => _ReportFormScreenState();
@@ -30,8 +41,11 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
   final _desc = TextEditingController();
   final _note = TextEditingController();
   final _private = TextEditingController();
+  final _verificationQuestions =
+      List.generate(3, (_) => TextEditingController());
+  final _verificationAnswers = List.generate(3, (_) => TextEditingController());
 
-  String _type = ReportType.lost;
+  late String _type;
   String? _category;
   String? _location;
   DateTime _time = DateTime.now();
@@ -52,7 +66,10 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
   String? _toolMsg;
 
   Future<void> _takePhoto(ImageSource source) async {
-    setState(() { _labeling = true; _toolMsg = null; });
+    setState(() {
+      _labeling = true;
+      _toolMsg = null;
+    });
     try {
       final p = await ImageService.instance.pick(source);
       if (p == null || !mounted) return;
@@ -89,24 +106,38 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
       setState(() {
         final joined = base.isEmpty ? text : '$base $text';
         _desc.text = joined.length > 500 ? joined.substring(0, 500) : joined;
-        if (isFinal) _listening = false;
+        if (isFinal) {
+          final draft = LocalSi.parseVoiceDraft(text);
+          _title.text = draft.title;
+          _desc.text = draft.description;
+          if (kCategories.contains(draft.category)) _category = draft.category;
+          if (kLocations.contains(draft.location)) _location = draft.location;
+          _chipError = false;
+          _listening = false;
+        }
       });
     });
     if (!mounted) return;
     setState(() {
       _listening = ok;
-      if (!ok) _toolMsg = 'Microphone or speech service is not available (check the permission).';
+      if (!ok)
+        _toolMsg =
+            'Microphone or speech service is not available (check the permission).';
     });
   }
 
   Future<void> _getGps() async {
-    setState(() { _locating = true; _toolMsg = null; });
+    setState(() {
+      _locating = true;
+      _toolMsg = null;
+    });
     final p = await LocationService.instance.current();
     if (!mounted) return;
     setState(() {
       _locating = false;
       if (p == null) {
-        _toolMsg = 'GPS unavailable. Turn on location and allow the permission.';
+        _toolMsg =
+            'GPS unavailable. Turn on location and allow the permission.';
       } else {
         _lat = p.latitude;
         _lng = p.longitude;
@@ -116,55 +147,109 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
   }
 
   Widget _aiTools() {
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _sectionTitle('Photo, voice and GPS'),
-      const SizedBox(height: 6),
-      const Text('Optional. They earn extra URP points and improve matching.',
-          style: TextStyle(color: AppColors.slate, fontSize: 15)),
-      const SizedBox(height: 14),
-      Wrap(spacing: 10, runSpacing: 10, children: [
-        OutlinedButton.icon(
-          onPressed: _labeling ? null : () => _takePhoto(ImageSource.camera),
-          icon: const Icon(Icons.photo_camera_outlined),
-          label: const Text('Take photo'),
-        ),
-        OutlinedButton.icon(
-          onPressed: _labeling ? null : () => _takePhoto(ImageSource.gallery),
-          icon: const Icon(Icons.photo_library_outlined),
-          label: const Text('Gallery'),
-        ),
-        OutlinedButton.icon(
-          onPressed: _toggleMic,
-          icon: Icon(_listening ? Icons.mic : Icons.mic_none),
-          label: Text(_listening ? 'Listening... tap to stop' : 'Speak description'),
-        ),
-        OutlinedButton.icon(
-          onPressed: _locating ? null : _getGps,
-          icon: Icon(_lat != null ? Icons.location_on : Icons.my_location),
-          label: Text(_lat != null ? 'GPS attached' : (_locating ? 'Locating...' : 'Use my GPS')),
-        ),
-      ]),
-      if (_labeling)
-        const Padding(padding: EdgeInsets.only(top: 12), child: LinearProgressIndicator()),
-      if (_photoBytes != null)
-        Padding(
-          padding: const EdgeInsets.only(top: 12),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(14),
-            child: Image.memory(_photoBytes!, height: 160, fit: BoxFit.cover),
+    final tint = _type == ReportType.lost
+        ? const Color(0xFFEFF6FF)
+        : const Color(0xFFFFFBEB);
+    final accent = _type == ReportType.lost
+        ? const Color(0xFF0096FF)
+        : const Color(0xFFEAB308);
+
+    Widget action(
+        {required IconData icon,
+        required String label,
+        required VoidCallback? onTap}) {
+      return Expanded(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 3),
+          child: Material(
+            color: tint,
+            borderRadius: BorderRadius.circular(12),
+            child: InkWell(
+              onTap: onTap,
+              borderRadius: BorderRadius.circular(12),
+              child: SizedBox(
+                height: 72,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(icon, color: accent, size: 22),
+                    const SizedBox(height: 5),
+                    Text(label,
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            color: Color(0xFF0B2545),
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600)),
+                  ],
+                ),
+              ),
+            ),
           ),
         ),
-      if (_labels.isNotEmpty)
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Wrap(spacing: 6, children: [for (final l in _labels) Chip(label: Text(l))]),
-        ),
-      if (_toolMsg != null)
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Text(_toolMsg!, style: const TextStyle(color: AppColors.slate, fontSize: 13)),
-        ),
-    ]);
+      );
+    }
+
+    return Column(
+      children: [
+        Row(children: [
+          action(
+              icon: Icons.photo_camera_outlined,
+              label: 'Take Photo',
+              onTap: _labeling ? null : () => _takePhoto(ImageSource.camera)),
+          action(
+              icon: Icons.photo_library_outlined,
+              label: 'Gallery',
+              onTap: _labeling ? null : () => _takePhoto(ImageSource.gallery)),
+          action(
+              icon:
+                  _lat != null ? Icons.location_on_outlined : Icons.my_location,
+              label: _locating ? 'Locating' : 'Use GPS',
+              onTap: _locating ? null : _getGps),
+        ]),
+        if (_labeling)
+          const Padding(
+              padding: EdgeInsets.only(top: 10),
+              child: LinearProgressIndicator()),
+        if (_photoBytes != null)
+          Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Image.memory(_photoBytes!,
+                      height: 150, width: double.infinity, fit: BoxFit.cover))),
+        if (_labels.isNotEmpty)
+          Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Wrap(
+                  spacing: 6,
+                  children: [for (final l in _labels) Chip(label: Text(l))])),
+        if (_toolMsg != null)
+          Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(_toolMsg!,
+                  style:
+                      const TextStyle(color: Color(0xFF64748B), fontSize: 12))),
+      ],
+    );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _type = widget.initialType;
+    if (widget.initialTitle != null) _title.text = widget.initialTitle!;
+    if (widget.initialDescription != null)
+      _desc.text = widget.initialDescription!;
+    if (widget.initialCategory != null &&
+        kCategories.contains(widget.initialCategory)) {
+      _category = widget.initialCategory;
+    }
+    if (widget.initialLocation != null &&
+        kLocations.contains(widget.initialLocation)) {
+      _location = widget.initialLocation;
+    }
   }
 
   @override
@@ -174,6 +259,9 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
     _desc.dispose();
     _note.dispose();
     _private.dispose();
+    for (final c in [..._verificationQuestions, ..._verificationAnswers]) {
+      c.dispose();
+    }
     super.dispose();
   }
 
@@ -215,11 +303,17 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
     final ok = _formKey.currentState!.validate();
 
     setState(() {
-      _chipError =
-          _category == null || _location == null;
+      _chipError = _category == null || _location == null;
     });
 
     if (!ok || _chipError) return;
+    if (_type == ReportType.found &&
+        [..._verificationQuestions, ..._verificationAnswers]
+            .any((c) => c.text.trim().isEmpty)) {
+      setState(() => _error =
+          'Complete all three private ownership questions and answers.');
+      return;
+    }
 
     final u = repo.currentUser;
     if (u == null) return;
@@ -256,25 +350,28 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
         mine: cached.where((c) => c.ownerUid == u.uid),
       );
       if (verdict.spam) {
-        await UrpService.award(u.uid, verdict.delta, 'Spam blocked: ${verdict.reasons.first}');
+        await UrpService.award(
+            u.uid, verdict.delta, 'Spam blocked: ${verdict.reasons.first}');
         if (mounted) {
           setState(() => _error =
               'Local SI blocked this report (${verdict.reasons.join(', ')}). '
-              '${verdict.delta} URP. Please fix it and try again.');
+                  '${verdict.delta} URP. Please fix it and try again.');
         }
         return;
       }
 
       final res = await repo.createReport(
         draft,
-        privateDetail: _private.text,
+        privateDetail: _type == ReportType.lost ? _private.text : '',
+        verificationQuestions:
+            _verificationQuestions.map((c) => c.text).toList(),
+        verificationAnswers: _verificationAnswers.map((c) => c.text).toList(),
       );
 
       await UrpService.award(u.uid, verdict.delta, verdict.reasons.join(', '));
       if (res.matches.isNotEmpty) {
-        await UrpService.award(
-            u.uid, LocalSi.pointsPerMatchFound, '${res.matches.length} possible match(es) found');
-        await TtsService.instance.speak(LocalSi.speakMatch(res.matches.first));
+        await UrpService.award(u.uid, LocalSi.pointsPerMatchFound,
+            '${res.matches.length} possible match(es) found');
       }
 
       if (!mounted) return;
@@ -287,7 +384,7 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
     } catch (e) {
       if (mounted) {
         setState(
-              () => _error = 'Something went wrong: $e',
+          () => _error = 'Something went wrong: $e',
         );
       }
     } finally {
@@ -304,261 +401,423 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
     return Scaffold(
       backgroundColor: AppColors.canvas,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: const Color(0xFFF8FAFC),
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back,
-            size: 30,
-          ),
-          color: AppColors.navy,
+          icon: const Icon(Icons.arrow_back_rounded),
+          color: const Color(0xFF0B2545),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: const Text(
-          'Report an item',
-          style: TextStyle(
-            color: AppColors.navy,
-            fontSize: 24,
-            fontWeight: FontWeight.w800,
-          ),
+        centerTitle: true,
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Image.asset('assets/images/temu_symbol.png', width: 30, height: 30),
+            const SizedBox(width: 7),
+            const Text('TEMU',
+                style: TextStyle(
+                    color: Color(0xFF0B2545),
+                    fontSize: 19,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 1)),
+          ],
         ),
       ),
       body: SafeArea(
         child: Form(
           key: _formKey,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(
-              32,
-              24,
-              32,
-              32,
-            ),
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 32),
             children: [
-              _typeSelector(),
-
-              const SizedBox(height: 32),
-
-              _sectionTitle(
-                'Category',
-                required: true,
-              ),
-
-              const SizedBox(height: 16),
-
-              Wrap(
-                spacing: 10,
-                runSpacing: 12,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  for (final c in kCategories)
-                    _pill(
-                      label: c,
-                      selected: _category == c,
-                      onTap: () {
-                        setState(() {
-                          _category = c;
-                          _chipError = false;
-                        });
-                      },
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Report a',
+                            style: TextStyle(
+                                color: Color(0xFF0B2545),
+                                fontSize: 30,
+                                fontWeight: FontWeight.w900)),
+                        Text(
+                          _type == ReportType.lost ? 'Lost Item' : 'Found Item',
+                          style: TextStyle(
+                            color: _type == ReportType.lost
+                                ? const Color(0xFF0096FF)
+                                : const Color(0xFFEAB308),
+                            fontSize: 30,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          _type == ReportType.lost
+                              ? 'Tell us a little about what went missing so we can help you find it.'
+                              : 'Tell us a little about what you found so we can help reunite it.',
+                          style: const TextStyle(
+                              color: Color(0xFF52637A),
+                              fontSize: 14,
+                              height: 1.4),
+                        ),
+                      ],
                     ),
+                  ),
+                  SizedBox(
+                    width: 112,
+                    height: 120,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        Container(
+                          width: 104,
+                          height: 90,
+                          decoration: BoxDecoration(
+                            color: _type == ReportType.lost
+                                ? const Color(0xFFD6EFFF)
+                                : const Color(0xFFFFF4CC),
+                            borderRadius:
+                                const BorderRadius.all(Radius.circular(48)),
+                          ),
+                        ),
+                        Image.asset(
+                          _type == ReportType.lost
+                              ? 'assets/mascot/Penguin2_002_r1_c2.png'
+                              : 'assets/mascot/Penguin2_009_r3_c3.png',
+                          height: 112,
+                          fit: BoxFit.contain,
+                        ),
+                        const Positioned(
+                            right: 0,
+                            top: 8,
+                            child: Icon(Icons.auto_awesome,
+                                color: Color(0xFFEAB308), size: 18)),
+                      ],
+                    ),
+                  ),
                 ],
               ),
-
-              const SizedBox(height: 34),
-
-              _sectionTitle('Item details'),
-
-              const SizedBox(height: 14),
-
-              _minimalField(
-                controller: _title,
-                hint: 'Item title',
-                icon: Icons.edit_outlined,
-                maxLength: 80,
-                textInputAction:
-                TextInputAction.next,
-                validator: (v) {
-                  if (v == null ||
-                      v.trim().length < 3) {
-                    return 'At least 3 characters';
-                  }
-
-                  return null;
-                },
-              ),
-
-              const SizedBox(height: 24),
-
-              _minimalField(
-                controller: _desc,
-                hint: 'Public description',
-                maxLength: 500,
-                maxLines: 4,
-                helperText:
-                'Do not include serial numbers or ID numbers.',
-              ),
-
-              const SizedBox(height: 34),
-
-              _aiTools(),
-
-              const SizedBox(height: 34),
-
-              _sectionTitle(
-                'Where?',
-                required: true,
-              ),
-
-              const SizedBox(height: 16),
-
-              Wrap(
-                spacing: 10,
-                runSpacing: 12,
-                children: [
-                  for (final l in kLocations)
-                    _pill(
-                      label: l,
-                      selected: _location == l,
-                      onTap: () {
-                        setState(() {
-                          _location = l;
-                          _chipError = false;
-                        });
-                      },
-                    ),
-                ],
-              ),
-
-              if (_chipError)
-                Padding(
-                  padding: const EdgeInsets.only(
-                    top: 10,
-                  ),
-                  child: Text(
-                    'Please choose a category and a location.',
-                    style: TextStyle(
-                      color: cs.error,
-                      fontSize: 13,
-                    ),
-                  ),
-                ),
-
-              const SizedBox(height: 34),
-
-              _sectionTitle(
-                _type == ReportType.lost
-                    ? 'When did you lose it?'
-                    : 'When did you find it?',
-              ),
-
-              const SizedBox(height: 14),
-
-              _timeCard(),
-
-              const SizedBox(height: 34),
-
-              _sectionTitle('Handover'),
-
-              const SizedBox(height: 14),
-
-              _minimalField(
-                controller: _note,
-                hint: 'Handover note',
-                maxLength: 200,
-                maxLines: 3,
-                helperText:
-                'Suggest a safe, public place.',
-              ),
-
-              const SizedBox(height: 34),
-
-              _sectionTitle(
-                'Private verification',
-              ),
-
-              const SizedBox(height: 4),
-
-              const Text(
-                'Only you can see this detail.',
-                style: TextStyle(
-                  color: AppColors.slate,
-                  fontSize: 15,
-                ),
-              ),
-
-              const SizedBox(height: 14),
-
-              _minimalField(
-                controller: _private,
-                hint: 'Verification detail',
-                icon: Icons.lock_outline,
-                maxLength: 300,
-                maxLines: 3,
-                helperText:
-                'Use something only the real owner would know.',
-              ),
-
-              if (_error != null)
-                Padding(
-                  padding: const EdgeInsets.only(
-                    top: 12,
-                  ),
-                  child: Text(
-                    _error!,
-                    style: TextStyle(
-                      color: cs.error,
-                      fontSize: 13,
-                    ),
-                  ),
-                ),
-
-              const SizedBox(height: 24),
-
-              SizedBox(
-                height: 58,
-                child: FilledButton.icon(
-                  onPressed:
-                  _saving ? null : _submit,
-                  style: FilledButton.styleFrom(
-                    backgroundColor:
-                    AppColors.navy,
-                    disabledBackgroundColor:
-                    AppColors.navy.withValues(
-                      alpha: 0.5,
-                    ),
-                    shape:
-                    RoundedRectangleBorder(
-                      borderRadius:
-                      BorderRadius.circular(18),
-                    ),
-                  ),
-                  icon: _saving
-                      ? const SizedBox(
-                    width: 19,
-                    height: 19,
-                    child:
-                    CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: Colors.white,
-                    ),
-                  )
-                      : const Icon(
-                    Icons.send_rounded,
+              const SizedBox(height: 20),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
                     color: Colors.white,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: AppColors.border)),
+                child: Row(children: [
+                  Icon(_listening ? Icons.graphic_eq : Icons.mic_none,
+                      color: AppColors.darkNavy),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                        Text('Describe it by voice',
+                            style: TextStyle(
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.darkNavy)),
+                        Text(
+                            'Speech fills the description. Review and edit before posting.',
+                            style:
+                                TextStyle(fontSize: 12, color: AppColors.slate))
+                      ])),
+                  const SizedBox(width: 8),
+                  FilledButton.tonal(
+                      onPressed: _toggleMic,
+                      child: Text(_listening ? 'Stop' : 'Speak')),
+                ]),
+              ),
+              const SizedBox(height: 14),
+              if (_type == ReportType.found)
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(26),
+                    border: Border.all(color: const Color(0xFFD6EFFF)),
+                    boxShadow: const [
+                      BoxShadow(
+                          color: Color(0x100B2545),
+                          blurRadius: 18,
+                          offset: Offset(0, 6))
+                    ],
                   ),
-                  label: Text(
-                    _saving
-                        ? 'Posting...'
-                        : 'Post report',
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight:
-                      FontWeight.w700,
-                      color: Colors.white,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(children: [
+                        Icon(Icons.photo_library_outlined,
+                            color: _type == ReportType.lost
+                                ? const Color(0xFF0096FF)
+                                : const Color(0xFFEAB308)),
+                        const SizedBox(width: 8),
+                        const Text('Add Evidence',
+                            style: TextStyle(
+                                color: Color(0xFF0B2545),
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800)),
+                      ]),
+                      const SizedBox(height: 4),
+                      const Text('Help others recognize the item.',
+                          style: TextStyle(
+                              color: Color(0xFF64748B), fontSize: 13)),
+                      const SizedBox(height: 14),
+                      _aiTools(),
+                      const SizedBox(height: 24),
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: _type == ReportType.lost
+                              ? const Color(0xFFEFF6FF)
+                              : const Color(0xFFFFFBEB),
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(
+                              color: _type == ReportType.lost
+                                  ? const Color(0xFFD6EFFF)
+                                  : const Color(0xFFFDE68A)),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(children: [
+                              Icon(Icons.sell_outlined,
+                                  color: _type == ReportType.lost
+                                      ? const Color(0xFF0096FF)
+                                      : const Color(0xFFEAB308)),
+                              const SizedBox(width: 8),
+                              const Text('Item Information',
+                                  style: TextStyle(
+                                      color: Color(0xFF0B2545),
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.w800)),
+                            ]),
+                            const SizedBox(height: 14),
+                            _sectionTitle('Category', required: true),
+                            const SizedBox(height: 8),
+                            DropdownButtonFormField<String>(
+                              initialValue: _category,
+                              decoration:
+                                  _dropdownDecoration(Icons.category_outlined),
+                              hint: const Text('Choose a category'),
+                              items: kCategories
+                                  .map((c) => DropdownMenuItem(
+                                      value: c, child: Text(c)))
+                                  .toList(),
+                              onChanged: (value) => setState(() {
+                                _category = value;
+                                _chipError = false;
+                              }),
+                            ),
+                            const SizedBox(height: 14),
+                            _sectionTitle('Item Title', required: true),
+                            const SizedBox(height: 8),
+                            _minimalField(
+                              controller: _title,
+                              hint: 'e.g. Black Sony headphones',
+                              icon: Icons.edit_outlined,
+                              maxLength: 80,
+                              textInputAction: TextInputAction.next,
+                              validator: (v) => v == null || v.trim().length < 3
+                                  ? 'At least 3 characters'
+                                  : null,
+                            ),
+                            const SizedBox(height: 14),
+                            _sectionTitle('Description', required: true),
+                            const SizedBox(height: 8),
+                            _minimalField(
+                              controller: _desc,
+                              hint: _type == ReportType.lost
+                                  ? 'e.g. Left near the window seats. Matte black pair with a blue case.'
+                                  : 'e.g. Found near the court. Brown leather key fob with a car logo.',
+                              maxLength: 300,
+                              maxLines: 3,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: AppColors.surfaceContainerLow,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                              color: AppColors.outlineVariant
+                                  .withValues(alpha: 0.4)),
+                          boxShadow: AppColors.cardShadow,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(children: [
+                              Icon(Icons.location_on_outlined,
+                                  color: _type == ReportType.lost
+                                      ? const Color(0xFF0096FF)
+                                      : const Color(0xFFEAB308)),
+                              const SizedBox(width: 8),
+                              Text(
+                                  _type == ReportType.lost
+                                      ? 'Loss Details'
+                                      : 'Found Details',
+                                  style: const TextStyle(
+                                      color: Color(0xFF0B2545),
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.w800)),
+                            ]),
+                            const SizedBox(height: 14),
+                            _sectionTitle(
+                                _type == ReportType.lost
+                                    ? 'Last seen at'
+                                    : 'Where did you find it?',
+                                required: true),
+                            const SizedBox(height: 8),
+                            DropdownButtonFormField<String>(
+                              initialValue: _location,
+                              decoration:
+                                  _dropdownDecoration(Icons.place_outlined),
+                              hint: const Text('Choose a location'),
+                              items: kLocations
+                                  .map((l) => DropdownMenuItem(
+                                      value: l, child: Text(l)))
+                                  .toList(),
+                              onChanged: (value) => setState(() {
+                                _location = value;
+                                _chipError = false;
+                              }),
+                            ),
+                            if (_chipError)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 8),
+                                child: Text(
+                                    'Please choose a category and a location.',
+                                    style: TextStyle(
+                                        color: cs.error, fontSize: 12)),
+                              ),
+                            const SizedBox(height: 14),
+                            _sectionTitle(_type == ReportType.lost
+                                ? 'When did you lose it?'
+                                : 'When did you find it?'),
+                            const SizedBox(height: 8),
+                            _timeCard(),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      _sectionTitle('Handover'),
+                      const SizedBox(height: 14),
+                      _minimalField(
+                        controller: _note,
+                        hint: 'Handover note',
+                        maxLength: 200,
+                        maxLines: 3,
+                        helperText: 'Suggest a safe, public place.',
+                      ),
+                      const SizedBox(height: 34),
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFF4CC),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                              color: const Color(0xFFEAB308)
+                                  .withValues(alpha: 0.45)),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const Text('Ownership check',
+                                style: TextStyle(
+                                    color: Color(0xFF0B2545),
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w800)),
+                            const SizedBox(height: 6),
+                            Text(
+                              'Add three questions about details only the owner would know. Answers stay private; claimants see the questions only.',
+                              style: const TextStyle(
+                                  color: Color(0xFF475569),
+                                  fontSize: 13,
+                                  height: 1.4),
+                            ),
+                            const SizedBox(height: 10),
+                            for (var i = 0; i < 3; i++) ...[
+                              _minimalField(
+                                  controller: _verificationQuestions[i],
+                                  hint: 'Question ${i + 1}',
+                                  icon: Icons.help_outline,
+                                  maxLength: 100,
+                                  maxLines: 1),
+                              const SizedBox(height: 8),
+                              _minimalField(
+                                  controller: _verificationAnswers[i],
+                                  hint: 'Private answer ${i + 1}',
+                                  icon: Icons.lock_outline,
+                                  maxLength: 100,
+                                  maxLines: 1),
+                            ],
+                          ],
+                        ),
+                      ),
+                      if (_error != null)
+                        Padding(
+                          padding: const EdgeInsets.only(
+                            top: 12,
+                          ),
+                          child: Text(
+                            _error!,
+                            style: TextStyle(
+                              color: cs.error,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
+                      const SizedBox(height: 24),
+                      SizedBox(
+                        height: 58,
+                        child: FilledButton.icon(
+                          onPressed: _saving ? null : _submit,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: _type == ReportType.lost
+                                ? const Color(0xFF0B2545)
+                                : const Color(0xFFEAB308),
+                            disabledBackgroundColor: AppColors.navy.withValues(
+                              alpha: 0.5,
+                            ),
+                            shape: const StadiumBorder(),
+                          ),
+                          icon: _saving
+                              ? const SizedBox(
+                                  width: 19,
+                                  height: 19,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Icon(
+                                  Icons.send_rounded,
+                                  color: Colors.white,
+                                ),
+                          label: Text(
+                            _saving
+                                ? 'Posting...'
+                                : (_type == ReportType.lost
+                                    ? 'Post Lost Report'
+                                    : 'Post Found Report'),
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              color: _type == ReportType.lost
+                                  ? Colors.white
+                                  : const Color(0xFF0B2545),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ),
             ],
           ),
         ),
@@ -566,10 +825,34 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
     );
   }
 
+  InputDecoration _dropdownDecoration(IconData icon) {
+    final accent = _type == ReportType.lost
+        ? const Color(0xFF0096FF)
+        : const Color(0xFFEAB308);
+    final tint = _type == ReportType.lost
+        ? const Color(0xFFEFF6FF)
+        : const Color(0xFFFFFBEB);
+    return InputDecoration(
+      prefixIcon: Icon(icon, color: accent),
+      filled: true,
+      fillColor: tint,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(color: accent.withValues(alpha: 0.25))),
+      enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(color: accent.withValues(alpha: 0.25))),
+      focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(color: accent, width: 1.5)),
+    );
+  }
+
   Widget _sectionTitle(
-      String text, {
-        bool required = false,
-      }) {
+    String text, {
+    bool required = false,
+  }) {
     return RichText(
       text: TextSpan(
         style: const TextStyle(
@@ -587,151 +870,6 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
               ),
             ),
         ],
-      ),
-    );
-  }
-
-  Widget _typeSelector() {
-    final lost = _type == ReportType.lost;
-
-    return Container(
-      height: 88,
-      padding: const EdgeInsets.all(5),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius:
-        BorderRadius.circular(24),
-        border: Border.all(
-          color: AppColors.border,
-          width: 1.2,
-        ),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: _typeButton(
-              selected: lost,
-              icon: Icons.search_rounded,
-              label: 'I lost something',
-              onTap: () {
-                setState(() {
-                  _type = ReportType.lost;
-                });
-              },
-            ),
-          ),
-          Expanded(
-            child: _typeButton(
-              selected: !lost,
-              icon:
-              Icons.inventory_2_outlined,
-              label: 'I found something',
-              onTap: () {
-                setState(() {
-                  _type =
-                      ReportType.found;
-                });
-              },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _typeButton({
-    required bool selected,
-    required IconData icon,
-    required String label,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration:
-        const Duration(milliseconds: 160),
-        height: double.infinity,
-        decoration: BoxDecoration(
-          color: selected
-              ? AppColors.navy
-              : Colors.white,
-          borderRadius:
-          BorderRadius.circular(18),
-        ),
-        child: Row(
-          mainAxisAlignment:
-          MainAxisAlignment.center,
-          children: [
-            Icon(
-              icon,
-              size: 23,
-              color: selected
-                  ? Colors.white
-                  : AppColors.navy,
-            ),
-            const SizedBox(width: 10),
-            Flexible(
-              child: Text(
-                label,
-                textAlign:
-                TextAlign.center,
-                style: TextStyle(
-                  color: selected
-                      ? Colors.white
-                      : AppColors.navy,
-                  fontSize: 15,
-                  fontWeight: selected
-                      ? FontWeight.w700
-                      : FontWeight.w600,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _pill({
-    required String label,
-    required bool selected,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration:
-        const Duration(milliseconds: 140),
-        padding:
-        const EdgeInsets.symmetric(
-          horizontal: 18,
-          vertical: 13,
-        ),
-        decoration: BoxDecoration(
-          color: selected
-              ? AppColors.navy
-              : Colors.white,
-          borderRadius:
-          BorderRadius.circular(22),
-          border: Border.all(
-            color: selected
-                ? AppColors.navy
-                : AppColors.border,
-            width: 1.2,
-          ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: selected
-                ? Colors.white
-                : AppColors.navy,
-            fontSize: 14,
-            fontWeight: selected
-                ? FontWeight.w700
-                : FontWeight.w600,
-          ),
-        ),
       ),
     );
   }
@@ -765,10 +903,10 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
         prefixIcon: icon == null
             ? null
             : Icon(
-          icon,
-          color: AppColors.ink,
-          size: 24,
-        ),
+                icon,
+                color: AppColors.ink,
+                size: 24,
+              ),
         helperText: helperText,
         helperStyle: const TextStyle(
           color: AppColors.slate,
@@ -778,42 +916,36 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
           color: AppColors.slate,
           fontSize: 12,
         ),
-        border:
-        const UnderlineInputBorder(
+        border: const UnderlineInputBorder(
           borderSide: BorderSide(
             color: AppColors.border,
             width: 1.2,
           ),
         ),
-        enabledBorder:
-        const UnderlineInputBorder(
+        enabledBorder: const UnderlineInputBorder(
           borderSide: BorderSide(
             color: AppColors.border,
             width: 1.2,
           ),
         ),
-        focusedBorder:
-        const UnderlineInputBorder(
+        focusedBorder: const UnderlineInputBorder(
           borderSide: BorderSide(
             color: AppColors.navy,
             width: 1.8,
           ),
         ),
-        errorBorder:
-        const UnderlineInputBorder(
+        errorBorder: const UnderlineInputBorder(
           borderSide: BorderSide(
             color: Colors.redAccent,
           ),
         ),
-        focusedErrorBorder:
-        const UnderlineInputBorder(
+        focusedErrorBorder: const UnderlineInputBorder(
           borderSide: BorderSide(
             color: Colors.redAccent,
             width: 1.8,
           ),
         ),
-        contentPadding:
-        EdgeInsets.only(
+        contentPadding: EdgeInsets.only(
           left: icon == null ? 0 : 4,
           top: 12,
           bottom: 10,
@@ -825,18 +957,15 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
   Widget _timeCard() {
     return InkWell(
       onTap: _pickTime,
-      borderRadius:
-      BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(20),
       child: Container(
-        padding:
-        const EdgeInsets.symmetric(
+        padding: const EdgeInsets.symmetric(
           horizontal: 16,
           vertical: 18,
         ),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius:
-          BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: AppColors.border,
             width: 1.2,
@@ -847,10 +976,8 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
             Container(
               width: 52,
               height: 52,
-              decoration:
-              BoxDecoration(
-                color: AppColors.teal
-                    .withValues(alpha: 0.10),
+              decoration: BoxDecoration(
+                color: AppColors.teal.withValues(alpha: 0.10),
                 shape: BoxShape.circle,
               ),
               child: const Icon(
@@ -862,17 +989,14 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
             const SizedBox(width: 16),
             Expanded(
               child: Column(
-                crossAxisAlignment:
-                CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     fmtDateTime(_time),
-                    style:
-                    const TextStyle(
+                    style: const TextStyle(
                       color: AppColors.ink,
                       fontSize: 16,
-                      fontWeight:
-                      FontWeight.w600,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                   const SizedBox(
@@ -880,10 +1004,8 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
                   ),
                   const Text(
                     'Tap to change',
-                    style:
-                    TextStyle(
-                      color:
-                      AppColors.slate,
+                    style: TextStyle(
+                      color: AppColors.slate,
                       fontSize: 14,
                     ),
                   ),

@@ -15,9 +15,11 @@ class NotificationsTab extends StatefulWidget {
   State<NotificationsTab> createState() => _NotificationsTabState();
 }
 
+enum _AlertFilter { all, unread, requests }
+
 class _NotificationsTabState extends State<NotificationsTab> {
-  late final Stream<List<AppNotification>> _stream =
-  repo.watchNotifications();
+  _AlertFilter _filter = _AlertFilter.all;
+  late final Stream<List<AppNotification>> _stream = repo.watchNotifications();
   bool _markingAllRead = false;
 
   Future<void> _markAllRead(List<String> ids) async {
@@ -34,7 +36,8 @@ class _NotificationsTabState extends State<NotificationsTab> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not mark notifications as read.')),
+          const SnackBar(
+              content: Text('Could not mark notifications as read.')),
         );
       }
     } finally {
@@ -69,163 +72,175 @@ class _NotificationsTabState extends State<NotificationsTab> {
       builder: (context, snap) {
         if (snap.hasError) {
           return ErrorView(
-            message:
-            'Could not load notifications.\n${snap.error}',
+            message: 'Could not load notifications.\n${snap.error}',
           );
         }
 
         if (!snap.hasData) {
-          return const LoadingView(
-            message: 'Loading notifications...',
-          );
+          return const LoadingView(message: 'Loading notifications...');
         }
 
         final list = snap.data!;
-
-        if (list.isEmpty) {
-          return const _EmptyNotifications();
-        }
-
-        final unreadIds = list
-            .where((n) => !n.read)
-            .map((n) => n.id)
-            .toList();
-
+        final unreadIds = list.where((n) => !n.read).map((n) => n.id).toList();
         final unreadCount = unreadIds.length;
+        final visible = switch (_filter) {
+          _AlertFilter.all => list,
+          _AlertFilter.unread => list.where((n) => !n.read).toList(),
+          _AlertFilter.requests => list
+              .where((n) =>
+                  n.type == NotificationType.claim ||
+                  n.type == NotificationType.claimNew)
+              .toList(),
+        };
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // ----------------------------------------------------------
-            // HEADER
-            // ----------------------------------------------------------
             Padding(
-              padding: const EdgeInsets.fromLTRB(
-                18,
-                18,
-                18,
-                10,
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+              child: Row(
+                children: [
+                  Image.asset(
+                    'assets/images/temu_symbol.png',
+                    width: 30,
+                    height: 30,
+                    fit: BoxFit.contain,
+                  ),
+                  const SizedBox(width: 8),
+                  const Text(
+                    'TEMU',
+                    style: TextStyle(
+                      color: Color(0xFF0B2545),
+                      fontSize: 20,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0.4,
+                    ),
+                  ),
+                ],
               ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     'Alerts',
-                    style: Theme.of(context)
-                        .textTheme
-                        .headlineSmall
-                        ?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.ink,
-                    ),
+                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                          color: const Color(0xFF0B2545),
+                          fontWeight: FontWeight.w800,
+                        ),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    unreadCount == 0
-                        ? 'You are all caught up.'
-                        : 'Stay updated on your reports.',
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodyMedium
-                        ?.copyWith(
-                      color: AppColors.slate,
-                    ),
+                  const SizedBox(height: 3),
+                  const Text(
+                    'Stay updated on your reports.',
+                    style: TextStyle(color: AppColors.slate, fontSize: 15),
                   ),
                 ],
               ),
             ),
-
-            // ----------------------------------------------------------
-            // UNREAD SUMMARY / ACTION
-            // ----------------------------------------------------------
             Padding(
-              padding: const EdgeInsets.fromLTRB(
-                18,
-                4,
-                18,
-                12,
-              ),
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
               child: Row(
                 children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 11,
-                      vertical: 7,
-                    ),
-                    decoration: BoxDecoration(
-                      color: unreadCount > 0
-                          ? AppColors.navy
-                          : AppColors.border,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      unreadCount > 0
-                          ? '$unreadCount unread'
-                          : 'All read',
-                      style: TextStyle(
-                        color: unreadCount > 0
-                            ? Colors.white
-                            : AppColors.slate,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
+                  Expanded(
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          _filterChip('All', _AlertFilter.all),
+                          const SizedBox(width: 6),
+                          _filterChip(
+                              'Unread ($unreadCount)', _AlertFilter.unread),
+                          const SizedBox(width: 6),
+                          _filterChip('Requests', _AlertFilter.requests),
+                        ],
                       ),
                     ),
                   ),
-                  const Spacer(),
-                  if (unreadIds.isNotEmpty || _markingAllRead)
-                    TextButton.icon(
-                      onPressed: _markingAllRead
-                          ? null
-                          : () => _markAllRead(unreadIds),
-                      icon: _markingAllRead
-                          ? const SizedBox(
-                              width: 17,
-                              height: 17,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.done_all_rounded, size: 17),
-                      label: const Text(
-                        'Mark all read',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      style: TextButton.styleFrom(
-                        foregroundColor: AppColors.navy,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                        ),
-                      ),
+                  const SizedBox(width: 4),
+                  TextButton(
+                    onPressed: unreadIds.isEmpty || _markingAllRead
+                        ? null
+                        : () => _markAllRead(unreadIds),
+                    style: TextButton.styleFrom(
+                      foregroundColor: const Color(0xFF0B2545),
+                      padding: const EdgeInsets.symmetric(horizontal: 5),
+                      minimumSize: const Size(44, 44),
                     ),
+                    child: _markingAllRead
+                        ? const SizedBox(
+                            width: 17,
+                            height: 17,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Text(
+                            'Mark all read',
+                            maxLines: 1,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                  ),
                 ],
               ),
             ),
-
-            // ----------------------------------------------------------
-            // NOTIFICATION LIST
-            // ----------------------------------------------------------
             Expanded(
-              child: ListView.separated(
-                padding: const EdgeInsets.fromLTRB(
-                  16,
-                  0,
-                  16,
-                  24,
-                ),
-                itemCount: list.length,
-                separatorBuilder: (_, __) =>
-                const SizedBox(height: 10),
-                itemBuilder: (context, i) {
-                  return _NotificationCard(
-                    notification: list[i],
-                    onTap: () => _open(list[i]),
-                  );
-                },
-              ),
+              child: list.isEmpty
+                  ? const _EmptyNotifications()
+                  : visible.isEmpty
+                      ? Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(32),
+                            child: Text(
+                              _filter == _AlertFilter.unread
+                                  ? 'No unread alerts.'
+                                  : 'No request alerts yet.',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: AppColors.slate,
+                                fontSize: 15,
+                              ),
+                            ),
+                          ),
+                        )
+                      : ListView.separated(
+                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                          itemCount: visible.length,
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(height: 10),
+                          itemBuilder: (context, i) => _NotificationCard(
+                            notification: visible[i],
+                            onTap: () => _open(visible[i]),
+                          ),
+                        ),
             ),
           ],
         );
       },
+    );
+  }
+
+  Widget _filterChip(String label, _AlertFilter filter) {
+    final selected = _filter == filter;
+    return ChoiceChip(
+      label: Text(label),
+      selected: selected,
+      showCheckmark: false,
+      onSelected: (_) => setState(() => _filter = filter),
+      backgroundColor: Colors.white,
+      selectedColor: const Color(0xFF0B2545),
+      side: BorderSide(
+        color: selected ? const Color(0xFF0B2545) : AppColors.border,
+      ),
+      labelStyle: TextStyle(
+        color: selected ? Colors.white : const Color(0xFF0B2545),
+        fontSize: 12,
+        fontWeight: FontWeight.w700,
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 3),
+      visualDensity: VisualDensity.compact,
     );
   }
 }
@@ -242,7 +257,8 @@ class _NotificationCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final n = notification;
-    final isClaim = n.type == NotificationType.claim;
+    final isClaim =
+        n.type == NotificationType.claim || n.type == NotificationType.claimNew;
     final unread = !n.read;
 
     return Material(
@@ -253,13 +269,11 @@ class _NotificationCard extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: unread
-                ? AppColors.openBg
-                : Colors.white,
+            color: unread ? const Color(0xFFEFF6FF) : Colors.white,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: unread
-                  ? AppColors.teal.withValues(alpha: 0.28)
+                  ? const Color(0xFF0096FF).withValues(alpha: 0.36)
                   : AppColors.border,
             ),
             boxShadow: const [
@@ -281,17 +295,15 @@ class _NotificationCard extends StatelessWidget {
                 height: 42,
                 decoration: BoxDecoration(
                   color: isClaim
-                      ? AppColors.amber.withValues(alpha: 0.18)
-                      : AppColors.teal.withValues(alpha: 0.12),
+                      ? const Color(0xFFEAB308).withValues(alpha: 0.20)
+                      : const Color(0xFF0096FF).withValues(alpha: 0.12),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
-                  isClaim
-                      ? Icons.mail_outline_rounded
-                      : Icons.link_rounded,
+                  isClaim ? Icons.mail_outline_rounded : Icons.link_rounded,
                   color: isClaim
-                      ? AppColors.navy
-                      : AppColors.teal,
+                      ? const Color(0xFF0B2545)
+                      : const Color(0xFF0096FF),
                   size: 21,
                 ),
               ),
@@ -303,56 +315,45 @@ class _NotificationCard extends StatelessWidget {
               // --------------------------------------------------------
               Expanded(
                 child: Column(
-                  crossAxisAlignment:
-                  CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
-                      crossAxisAlignment:
-                      CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(
                           child: Text(
                             n.title,
                             style: TextStyle(
                               fontSize: 14,
-                              fontWeight: unread
-                                  ? FontWeight.w800
-                                  : FontWeight.w600,
-                              color: AppColors.ink,
+                              fontWeight:
+                                  unread ? FontWeight.w800 : FontWeight.w600,
+                              color: const Color(0xFF0B2545),
                             ),
                           ),
                         ),
                         const SizedBox(width: 8),
                         Text(
                           timeAgo(n.createdAt),
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodySmall
-                              ?.copyWith(
-                            color: AppColors.slate,
-                            fontSize: 10,
-                          ),
+                          style:
+                              Theme.of(context).textTheme.bodySmall?.copyWith(
+                                    color: AppColors.slate,
+                                    fontSize: 10,
+                                  ),
                         ),
                       ],
                     ),
-
                     const SizedBox(height: 6),
-
                     Text(
                       isClaim
                           ? 'From ${n.fromName} (${n.fromEmail}):\n${n.body}'
                           : n.body,
                       maxLines: 4,
                       overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context)
-                          .textTheme
-                          .bodySmall
-                          ?.copyWith(
-                        color: AppColors.slate,
-                        height: 1.4,
-                      ),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: AppColors.slate,
+                            height: 1.4,
+                          ),
                     ),
-
                     if (unread) ...[
                       const SizedBox(height: 9),
                       Row(
@@ -361,7 +362,7 @@ class _NotificationCard extends StatelessWidget {
                             width: 7,
                             height: 7,
                             decoration: const BoxDecoration(
-                              color: AppColors.teal,
+                              color: Color(0xFF0096FF),
                               shape: BoxShape.circle,
                             ),
                           ),
@@ -371,7 +372,7 @@ class _NotificationCard extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.teal,
+                              color: Color(0xFF0096FF),
                             ),
                           ),
                         ],
@@ -402,40 +403,34 @@ class _EmptyNotifications extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              width: 72,
-              height: 72,
-              decoration: BoxDecoration(
+              width: 156,
+              height: 156,
+              padding: const EdgeInsets.all(12),
+              decoration: const BoxDecoration(
                 color: AppColors.openBg,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
-                Icons.notifications_none_rounded,
-                size: 34,
-                color: AppColors.navy,
+              child: Image.asset(
+                'assets/mascot/Penguin2_002_r1_c2.png',
+                fit: BoxFit.contain,
               ),
             ),
             const SizedBox(height: 18),
             Text(
-              'No alerts yet',
-              style: Theme.of(context)
-                  .textTheme
-                  .titleLarge
-                  ?.copyWith(
-                fontWeight: FontWeight.w800,
-                color: AppColors.ink,
-              ),
+              'All caught up!',
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: const Color(0xFF0B2545),
+                  ),
             ),
             const SizedBox(height: 7),
             Text(
-              'We will alert you when a possible match or claim request appears.',
+              'We will let you know when a possible match or handover request appears.',
               textAlign: TextAlign.center,
-              style: Theme.of(context)
-                  .textTheme
-                  .bodyMedium
-                  ?.copyWith(
-                color: AppColors.slate,
-                height: 1.45,
-              ),
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: AppColors.slate,
+                    height: 1.45,
+                  ),
             ),
           ],
         ),

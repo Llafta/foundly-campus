@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../config.dart';
@@ -18,6 +17,7 @@ class _AuthScreenState extends State<AuthScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
 
+  bool _showWelcome = true;
   bool _signUp = false;
   String _role = 'Student';
   bool _busy = false;
@@ -30,6 +30,24 @@ class _AuthScreenState extends State<AuthScreen> {
     _email.dispose();
     _password.dispose();
     super.dispose();
+  }
+
+  void _showForgotDialog() {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Reset account access'),
+        content: Text(
+          repo.isDemo
+              ? 'Demo mode uses local accounts such as rayhan@demo.test (password: demo1234).'
+              : 'Enter your registered campus email when signing in, or contact campus IT / support@foundly.app to reset your password.',
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
+        ],
+      ),
+    );
   }
 
   Future<void> _submit() async {
@@ -159,7 +177,7 @@ class _AuthScreenState extends State<AuthScreen> {
           SizedBox(height: 8),
           Text(
             'Try: rayhan@demo.test / demo1234\n'
-                'Other accounts: alafta@demo.test, maha@demo.test',
+            'Other accounts: alafta@demo.test, maha@demo.test',
             style: TextStyle(
               color: AppColors.slate,
               fontSize: 12,
@@ -171,299 +189,415 @@ class _AuthScreenState extends State<AuthScreen> {
     );
   }
 
+  Widget _welcomeScreen() => Scaffold(
+        body: Container(
+          decoration: const BoxDecoration(color: AppColors.darkNavy),
+          child: Stack(
+            children: [
+              SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(28, 28, 28, 26),
+                  child: Column(
+                    children: [
+                      const Spacer(flex: 2),
+                      Container(
+                        padding: const EdgeInsets.all(20),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(32),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.22),
+                          ),
+                        ),
+                        child: Image.asset(
+                          'assets/images/temu_symbol.png',
+                          width: 96,
+                          height: 96,
+                          fit: BoxFit.contain,
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                      Text(
+                        'Temu',
+                        style: AppText.display(
+                          size: 44,
+                          weight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      const Text(
+                        'Lost. Found. Reunited.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w500,
+                          letterSpacing: 0.2,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Verified ownership & safe campus handover.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.78),
+                          fontSize: 13,
+                        ),
+                      ),
+                      const Spacer(flex: 3),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 58,
+                        child: FilledButton(
+                          onPressed: () => setState(() {
+                            _showWelcome = false;
+                            _signUp = false;
+                            _error = null;
+                          }),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            foregroundColor: AppColors.darkNavy,
+                            shape: const StadiumBorder(),
+                          ),
+                          child: const Text(
+                            'Get Started',
+                            style: TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
+    if (_showWelcome) return _welcomeScreen();
     return Scaffold(
-      backgroundColor: AppColors.canvas,
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(24, 30, 24, 30),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 440),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // BRAND
-                    Center(
-                      child: Container(
-                        width: 94,
-                        height: 94,
-                        padding: const EdgeInsets.all(17),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(28),
-                          border: Border.all(color: AppColors.border),
-                        ),
-                        child: const Icon(
-                          Icons.travel_explore_rounded,
-                          size: 52,
-                          color: AppColors.navy,
-                        ),
-                      ),
-                    ),
-
-                    const SizedBox(height: 18),
-
-                    const Text(
-                      'Foundly',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: AppColors.navy,
-                        fontSize: 34,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-
-                    const SizedBox(height: 5),
-
-                    const Text(
-                      'Lost. Found. Reunited.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: AppColors.slate,
-                        fontSize: 15,
-                      ),
-                    ),
-
-                    const SizedBox(height: 30),
-
-                    // AUTH CARD
-                    Container(
-                      padding: const EdgeInsets.all(22),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(24),
-                        border: Border.all(color: AppColors.border),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Text(
-                            _signUp ? 'Create account' : 'Welcome back!',
-                            style: const TextStyle(
-                              color: AppColors.ink,
-                              fontSize: 25,
-                              fontWeight: FontWeight.w800,
+      backgroundColor: AppColors.offWhite,
+      body: Container(
+        color: AppColors.offWhite,
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 24, 20, 28),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 440),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Find your things.',
+                              style: AppText.display(
+                                  size: 30, weight: FontWeight.w700),
                             ),
-                          ),
-
-                          const SizedBox(height: 6),
-
-                          Text(
-                            _signUp
-                                ? 'Join the campus community and reunite lost items.'
-                                : 'Sign in to continue to your campus community.',
-                            style: const TextStyle(
-                              color: AppColors.slate,
-                              fontSize: 14,
-                              height: 1.5,
-                            ),
-                          ),
-
-                          const SizedBox(height: 24),
-
-                          // LOGIN / REGISTER SELECTOR
-                          Container(
-                            padding: const EdgeInsets.all(4),
-                            decoration: BoxDecoration(
-                              color: AppColors.canvas,
-                              borderRadius: BorderRadius.circular(15),
-                            ),
-                            child: Row(
-                              children: [
-                                _tabButton(
-                                  label: 'Sign in',
-                                  selected: !_signUp,
-                                  onTap: () {
-                                    setState(() {
-                                      _signUp = false;
-                                      _error = null;
-                                    });
-                                  },
-                                ),
-                                _tabButton(
-                                  label: 'Create account',
-                                  selected: _signUp,
-                                  onTap: () {
-                                    setState(() {
-                                      _signUp = true;
-                                      _error = null;
-                                    });
-                                  },
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          const SizedBox(height: 22),
-
-                          if (_signUp) ...[
-                            TextFormField(
-                              controller: _name,
-                              textCapitalization: TextCapitalization.words,
-                              textInputAction: TextInputAction.next,
-                              decoration: _inputDecoration(
-                                label: 'Display name',
-                                icon: Icons.person_outline,
+                            Text(
+                              "Let's reunite them!",
+                              style: AppText.display(
+                                size: 30,
+                                weight: FontWeight.w700,
+                                color: AppColors.darkNavy,
                               ),
-                              validator: (v) =>
-                              (v == null || v.trim().length < 2)
-                                  ? 'Enter your name'
-                                  : null,
                             ),
-                            const SizedBox(height: 15),
+                            const SizedBox(height: 8),
+                            const Text(
+                              "The campus lost-and-found that turns 'oh no' into 'there it is!'",
+                              style: TextStyle(
+                                  color: AppColors.onSurfaceVariant,
+                                  fontSize: 14),
+                            ),
                           ],
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        height: 168,
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            Container(
+                              width: 186,
+                              height: 144,
+                              decoration: BoxDecoration(
+                                color: AppColors.cyanTint,
+                                borderRadius: BorderRadius.circular(90),
+                              ),
+                            ),
+                            Image.asset(
+                              'assets/mascot/Penguin2_001_r1_c1.png',
+                              height: 160,
+                              fit: BoxFit.contain,
+                            ),
+                          ],
+                        ),
+                      ),
 
-                          if (_signUp) ...[
-                            const SizedBox(height: 15),
-                            Text('Account type', style: TextStyle(color: AppColors.slate, fontWeight: FontWeight.w600)),
-                            RadioGroup<String>(
-                              groupValue: _role,
-                              onChanged: (value) {
-                                if (!_busy && value != null) {
-                                  setState(() => _role = value);
-                                }
-                              },
-                              child: const Column(
+                      // AUTH CARD
+                      Container(
+                        padding: const EdgeInsets.all(22),
+                        decoration: BoxDecoration(
+                          color: AppColors.surfaceContainerLow
+                              .withValues(alpha: 0.94),
+                          borderRadius: BorderRadius.circular(24),
+                          border: Border.all(
+                            color:
+                                AppColors.outlineVariant.withValues(alpha: 0.4),
+                          ),
+                          boxShadow: AppColors.cardShadow,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(
+                              _signUp ? 'Create account' : 'Login Here',
+                              style: AppText.display(
+                                  size: 24, weight: FontWeight.w700),
+                            ),
+
+                            if (_signUp) ...[
+                              const SizedBox(height: 6),
+                              const Text(
+                                'Join the campus community and reunite lost items.',
+                                style: TextStyle(
+                                    color: AppColors.slate,
+                                    fontSize: 14,
+                                    height: 1.5),
+                              ),
+                            ],
+
+                            const SizedBox(height: 24),
+
+                            // LOGIN / REGISTER SELECTOR
+                            Container(
+                              padding: const EdgeInsets.all(4),
+                              decoration: BoxDecoration(
+                                color: AppColors.canvas,
+                                borderRadius: BorderRadius.circular(15),
+                              ),
+                              child: Row(
                                 children: [
-                                  RadioListTile<String>(
-                                    contentPadding: EdgeInsets.zero,
-                                    title: Text('Student'),
-                                    value: 'Student',
+                                  _tabButton(
+                                    label: 'Sign in',
+                                    selected: !_signUp,
+                                    onTap: () {
+                                      setState(() {
+                                        _signUp = false;
+                                        _error = null;
+                                      });
+                                    },
                                   ),
-                                  RadioListTile<String>(
-                                    contentPadding: EdgeInsets.zero,
-                                    title: Text('Staff'),
-                                    value: 'Staff',
+                                  _tabButton(
+                                    label: 'Create account',
+                                    selected: _signUp,
+                                    onTap: () {
+                                      setState(() {
+                                        _signUp = true;
+                                        _error = null;
+                                      });
+                                    },
                                   ),
                                 ],
                               ),
                             ),
-                          ],
 
-                          TextFormField(
-                            controller: _email,
-                            keyboardType: TextInputType.emailAddress,
-                            textInputAction: TextInputAction.next,
-                            decoration: _inputDecoration(
-                              label: 'Email address',
-                              icon: Icons.email_outlined,
-                            ),
-                            validator: (v) =>
-                            (v == null ||
-                                !v.contains('@') ||
-                                !v.contains('.'))
-                                ? 'Enter a valid email'
-                                : null,
-                          ),
+                            const SizedBox(height: 22),
 
-                          const SizedBox(height: 15),
+                            if (_signUp) ...[
+                              TextFormField(
+                                controller: _name,
+                                textCapitalization: TextCapitalization.words,
+                                textInputAction: TextInputAction.next,
+                                decoration: _inputDecoration(
+                                  label: 'Display name',
+                                  icon: Icons.person_outline,
+                                ),
+                                validator: (v) =>
+                                    (v == null || v.trim().length < 2)
+                                        ? 'Enter your name'
+                                        : null,
+                              ),
+                              const SizedBox(height: 15),
+                            ],
 
-                          TextFormField(
-                            controller: _password,
-                            obscureText: _obscurePassword,
-                            textInputAction: TextInputAction.done,
-                            onFieldSubmitted: (_) => _submit(),
-                            decoration: _inputDecoration(
-                              label: 'Password',
-                              icon: Icons.lock_outline,
-                              suffixIcon: IconButton(
-                                onPressed: () {
-                                  setState(() {
-                                    _obscurePassword = !_obscurePassword;
-                                  });
+                            if (_signUp) ...[
+                              const SizedBox(height: 15),
+                              Text('Account type',
+                                  style: TextStyle(
+                                      color: AppColors.slate,
+                                      fontWeight: FontWeight.w600)),
+                              RadioGroup<String>(
+                                groupValue: _role,
+                                onChanged: (value) {
+                                  if (!_busy && value != null) {
+                                    setState(() => _role = value);
+                                  }
                                 },
-                                icon: Icon(
-                                  _obscurePassword
-                                      ? Icons.visibility_outlined
-                                      : Icons.visibility_off_outlined,
-                                  color: AppColors.slate,
+                                child: const Column(
+                                  children: [
+                                    RadioListTile<String>(
+                                      contentPadding: EdgeInsets.zero,
+                                      title: Text('Student'),
+                                      value: 'Student',
+                                    ),
+                                    RadioListTile<String>(
+                                      contentPadding: EdgeInsets.zero,
+                                      title: Text('Staff'),
+                                      value: 'Staff',
+                                    ),
+                                  ],
                                 ),
                               ),
-                            ),
-                            validator: (v) =>
-                            (v == null || v.length < 6)
-                                ? 'At least 6 characters'
-                                : null,
-                          ),
+                            ],
 
-                          if (_error != null) ...[
-                            const SizedBox(height: 15),
-                            Container(
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFFFEEEE),
-                                borderRadius: BorderRadius.circular(12),
+                            TextFormField(
+                              controller: _email,
+                              keyboardType: TextInputType.emailAddress,
+                              textInputAction: TextInputAction.next,
+                              decoration: _inputDecoration(
+                                label: 'Email address',
+                                icon: Icons.email_outlined,
                               ),
-                              child: Text(
-                                _error!,
-                                style: const TextStyle(
-                                  color: Colors.redAccent,
-                                  fontSize: 13,
+                              validator: (v) => (v == null ||
+                                      !v.contains('@') ||
+                                      !v.contains('.'))
+                                  ? 'Enter a valid email'
+                                  : null,
+                            ),
+
+                            const SizedBox(height: 15),
+
+                            TextFormField(
+                              controller: _password,
+                              obscureText: _obscurePassword,
+                              textInputAction: TextInputAction.done,
+                              onFieldSubmitted: (_) => _submit(),
+                              decoration: _inputDecoration(
+                                label: 'Password',
+                                icon: Icons.lock_outline,
+                                suffixIcon: IconButton(
+                                  onPressed: () {
+                                    setState(() {
+                                      _obscurePassword = !_obscurePassword;
+                                    });
+                                  },
+                                  icon: Icon(
+                                    _obscurePassword
+                                        ? Icons.visibility_outlined
+                                        : Icons.visibility_off_outlined,
+                                    color: AppColors.slate,
+                                  ),
                                 ),
+                              ),
+                              validator: (v) => (v == null || v.length < 6)
+                                  ? 'At least 6 characters'
+                                  : null,
+                            ),
+
+                            if (!_signUp) ...[
+                              const SizedBox(height: 6),
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: TextButton(
+                                  onPressed: _busy ? null : _showForgotDialog,
+                                  child: const Text(
+                                    'Forgot Details?',
+                                    style: TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600),
+                                  ),
+                                ),
+                              ),
+                            ],
+
+                            if (_error != null) ...[
+                              const SizedBox(height: 15),
+                              Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFFFEEEE),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Text(
+                                  _error!,
+                                  style: const TextStyle(
+                                    color: Colors.redAccent,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ),
+                            ],
+
+                            const SizedBox(height: 22),
+
+                            SizedBox(
+                              height: 54,
+                              child: FilledButton(
+                                onPressed: _busy ? null : _submit,
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: const Color(0xFF0096FF),
+                                  disabledBackgroundColor:
+                                      const Color(0xFF0096FF)
+                                          .withValues(alpha: 0.5),
+                                  shape: const StadiumBorder(),
+                                ),
+                                child: _busy
+                                    ? const SizedBox(
+                                        width: 21,
+                                        height: 21,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: Colors.white,
+                                        ),
+                                      )
+                                    : Text(
+                                        _signUp
+                                            ? 'Create account'
+                                            : 'Sign In →',
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
                               ),
                             ),
                           ],
-
-                          const SizedBox(height: 22),
-
-                          SizedBox(
-                            height: 54,
-                            child: FilledButton(
-                              onPressed: _busy ? null : _submit,
-                              style: FilledButton.styleFrom(
-                                backgroundColor: AppColors.navy,
-                                disabledBackgroundColor:
-                                AppColors.navy.withValues(alpha: 0.5),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(16),
-                                ),
-                              ),
-                              child: _busy
-                                  ? const SizedBox(
-                                width: 21,
-                                height: 21,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
-                                ),
-                              )
-                                  : Text(
-                                _signUp
-                                    ? 'Create account'
-                                    : 'Sign in',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
-                    ),
 
-                    const SizedBox(height: 18),
+                      const SizedBox(height: 18),
 
-                    _demoNotice(),
+                      _demoNotice(),
 
-                    const SizedBox(height: 22),
+                      const SizedBox(height: 22),
 
-                    const Text(
-                      'Lost something? Found something?\n'
-                          'Let’s bring it back together.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: AppColors.slate,
-                        fontSize: 13,
-                        height: 1.6,
+                      const Text(
+                        'Lost something? Found something?\n'
+                        'Let’s bring it back together.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: AppColors.slate,
+                          fontSize: 13,
+                          height: 1.6,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),

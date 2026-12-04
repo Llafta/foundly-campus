@@ -1,17 +1,45 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Design tokens taken from the Google Stitch export (DESIGN.md, "Campus Compass").
+/// Design tokens from TEMU Aurora (Stitch design system).
 class AppColors {
-  // Temu brand palette
-  static const navy = Color(0xFF0F2C59);
-  static const amber = Color(0xFFDACA03);
-  static const amberDark = Color(0xFF0F2C59);
-  static const teal = Color(0xFF00A9FF);
+  // TEMU Aurora core brand palette
+  static const darkNavy = Color(0xFF0B2545);
+  static const cyan = Color(0xFF0096FF);
+  static const gold = Color(0xFFEAB308);
+  static const offWhite = Color(0xFFF8FAFC);
+  static const auroraPurple = Color(0xFF7C3AED);
+
+  // Tints & containers
+  static const auroraPurpleTint = Color(0xFFEADDFF);
+  static const cyanTint = Color(0xFFEAF1FF);
+  static const goldTint = Color(0xFFFFEFD3);
+  static const primaryContainer = Color(0xFFD5E3FF);
+  static const onPrimaryContainer = Color(0xFF001C3B);
+  static const secondary = Color(0xFF0061A7);
+  static const secondaryContainer = Color(0xFFD2E4FF);
+  static const surfaceContainerLow = Color(0xFFFFFFFF);
+  static const surfaceContainer = Color(0xFFEFF0F9);
+  static const surfaceContainerHigh = Color(0xFFE0E2EB);
+  static const onSurfaceVariant = Color(0xFF44474E);
+  static const outlineVariant = Color(0xFFC4C6CF);
+
+  // Semantic success / error
+  static const success = Color(0xFF0E7A4D);
+  static const successContainer = Color(0xFFD1FAE5);
+  static const onSuccessContainer = Color(0xFF064E3B);
+  static const error = Color(0xFFBA1A1A);
+  static const errorContainer = Color(0xFFFFDAD6);
+
+  // Backwards-compatible aliases used across existing screens/widgets
+  static const navy = darkNavy;
+  static const amber = gold;
+  static const amberDark = darkNavy;
+  static const teal = cyan;
   static const slate = Color(0xFF64748B);
-  static const canvas = Color(0xFFF8F9FA);
+  static const canvas = offWhite;
   static const border = Color(0xFFE2E8F0);
-  static const ink = Color(0xFF0B1C30);
+  static const ink = darkNavy;
 
   // Lost item status
   static const lostBg = Color(0xFFFFE4E6);
@@ -24,72 +52,183 @@ class AppColors {
   static const foundBorder = Color(0xFF5EEAD4);
 
   // Report status
-  static const openBg = Color(0xFFEFF6FF);
-  static const openFg = Color(0xFF1D4ED8);
-  static const openBorder = Color(0xFFBFDBFE);
+  static const openBg = cyanTint;
+  static const openFg = secondary;
+  static const openBorder = primaryContainer;
 
-  static const matchedBg = Color(0xFFFEF3C7);
-  static const matchedFg = Color(0xFFB45309);
+  static const matchedBg = goldTint;
+  static const matchedFg = Color(0xFF92400E);
   static const matchedBorder = Color(0xFFFDE68A);
 
-  static const resolvedBg = Color(0xFFECFDF5);
-  static const resolvedFg = Color(0xFF047857);
+  static const resolvedBg = successContainer;
+  static const resolvedFg = success;
   static const resolvedBorder = Color(0xFFA7F3D0);
+
+  // Gradients & shadows
+  static const auroraGradient = LinearGradient(
+    colors: [cyan, auroraPurple],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+
+  static const auroraAmbientGradient = LinearGradient(
+    colors: [Color(0xFFEAF1FF), Color(0xFFF3E8FF), offWhite],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+
+  static List<BoxShadow> get cardShadow => [
+        BoxShadow(
+          color: darkNavy.withValues(alpha: 0.06),
+          blurRadius: 20,
+          offset: const Offset(0, 6),
+        ),
+      ];
+}
+
+/// Typography helpers for TEMU Aurora.
+class AppText {
+  static TextStyle display({
+    double size = 28,
+    FontWeight weight = FontWeight.w700,
+    Color color = AppColors.darkNavy,
+    double? height,
+  }) =>
+      GoogleFonts.wixMadeforDisplay(
+        fontSize: size,
+        fontWeight: weight,
+        color: color,
+        height: height,
+        letterSpacing: -0.3,
+      );
+
+  static TextStyle mono({
+    double size = 14,
+    FontWeight weight = FontWeight.w600,
+    Color color = AppColors.darkNavy,
+  }) =>
+      GoogleFonts.splineSansMono(
+        fontSize: size,
+        fontWeight: weight,
+        color: color,
+        letterSpacing: 0.5,
+      );
 }
 
 ThemeData buildTheme() {
   const scheme = ColorScheme(
     brightness: Brightness.light,
-    primary: AppColors.navy,
+    primary: AppColors.darkNavy,
     onPrimary: Colors.white,
-    secondary: AppColors.amber,
-    onSecondary: AppColors.amberDark,
-    error: Color(0xFFBA1A1A),
+    primaryContainer: AppColors.primaryContainer,
+    onPrimaryContainer: AppColors.onPrimaryContainer,
+    secondary: AppColors.secondary,
+    onSecondary: Colors.white,
+    secondaryContainer: AppColors.secondaryContainer,
+    error: AppColors.error,
     onError: Colors.white,
-    surface: Colors.white,
-    onSurface: AppColors.ink,
-    outline: Color(0xFFCBD5E1),
-    outlineVariant: AppColors.border,
+    surface: AppColors.surfaceContainerLow,
+    onSurface: AppColors.darkNavy,
+    onSurfaceVariant: AppColors.onSurfaceVariant,
+    outline: AppColors.slate,
+    outlineVariant: AppColors.outlineVariant,
   );
+
   final base = ThemeData(useMaterial3: true, colorScheme: scheme);
+  final bodyTheme = GoogleFonts.instrumentSansTextTheme(base.textTheme)
+      .apply(bodyColor: AppColors.darkNavy, displayColor: AppColors.darkNavy);
+
   return base.copyWith(
-    scaffoldBackgroundColor: AppColors.canvas,
-    // Plus Jakarta Sans is downloaded on first use (needs internet once).
-    // Offline it falls back to the default font - the app still works.
-    textTheme: GoogleFonts.plusJakartaSansTextTheme(base.textTheme)
-        .apply(bodyColor: AppColors.ink, displayColor: AppColors.ink),
+    scaffoldBackgroundColor: AppColors.offWhite,
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        TargetPlatform.android: _AuroraPageTransitionsBuilder(),
+        TargetPlatform.iOS: _AuroraPageTransitionsBuilder(),
+        TargetPlatform.windows: _AuroraPageTransitionsBuilder(),
+        TargetPlatform.macOS: _AuroraPageTransitionsBuilder(),
+        TargetPlatform.linux: _AuroraPageTransitionsBuilder(),
+      },
+    ),
+    textTheme: bodyTheme.copyWith(
+      displayLarge: AppText.display(size: 32, weight: FontWeight.w700),
+      headlineMedium: AppText.display(size: 24, weight: FontWeight.w700),
+      headlineSmall: AppText.display(size: 20, weight: FontWeight.w600),
+    ),
     appBarTheme: AppBarTheme(
-      backgroundColor: Colors.white,
-      foregroundColor: AppColors.navy,
+      backgroundColor: AppColors.offWhite,
+      foregroundColor: AppColors.darkNavy,
       elevation: 0,
       scrolledUnderElevation: 0,
-      titleTextStyle: GoogleFonts.plusJakartaSans(
-          fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.navy),
+      titleTextStyle: AppText.display(size: 20, weight: FontWeight.w700),
+    ),
+    cardTheme: CardThemeData(
+      color: AppColors.surfaceContainerLow,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: AppColors.outlineVariant.withValues(alpha: 0.4)),
+      ),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        minimumSize: const Size(64, 48),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        backgroundColor: AppColors.darkNavy,
+        foregroundColor: Colors.white,
+        minimumSize: const Size(64, 50),
+        shape: const StadiumBorder(),
+        textStyle: GoogleFonts.instrumentSans(fontWeight: FontWeight.w600, fontSize: 15),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        minimumSize: const Size(64, 48),
-        foregroundColor: AppColors.navy,
-        side: const BorderSide(color: Color(0xFFCBD5E1), width: 1.5),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        minimumSize: const Size(64, 50),
+        foregroundColor: AppColors.darkNavy,
+        side: BorderSide(color: AppColors.outlineVariant.withValues(alpha: 0.8), width: 1.3),
+        shape: const StadiumBorder(),
+        textStyle: GoogleFonts.instrumentSans(fontWeight: FontWeight.w600, fontSize: 15),
       ),
     ),
-    chipTheme: const ChipThemeData(
-      shape: StadiumBorder(),
-      backgroundColor: Colors.white,
-      selectedColor: Color(0xFFE8F7FF),
-      side: BorderSide(color: AppColors.border),
-      labelStyle: TextStyle(fontWeight: FontWeight.w600),
+    chipTheme: ChipThemeData(
+      shape: const StadiumBorder(),
+      backgroundColor: AppColors.surfaceContainerLow,
+      selectedColor: AppColors.cyanTint,
+      side: BorderSide(color: AppColors.outlineVariant.withValues(alpha: 0.5)),
+      labelStyle: GoogleFonts.instrumentSans(fontWeight: FontWeight.w600, fontSize: 13),
     ),
-    navigationBarTheme: const NavigationBarThemeData(
-      backgroundColor: Colors.white,
-      indicatorColor: Color(0xFFE8F7FF),
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: AppColors.surfaceContainerLow.withValues(alpha: 0.92),
+      indicatorColor: AppColors.cyanTint,
+      labelTextStyle: WidgetStatePropertyAll(
+        GoogleFonts.instrumentSans(fontWeight: FontWeight.w600, fontSize: 12),
+      ),
     ),
   );
+}
+
+class _AuroraPageTransitionsBuilder extends PageTransitionsBuilder {
+  const _AuroraPageTransitionsBuilder();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    final curved = CurvedAnimation(
+      parent: animation,
+      curve: Curves.easeOutCubic,
+      reverseCurve: Curves.easeInCubic,
+    );
+    return FadeTransition(
+      opacity: curved,
+      child: SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(0.04, 0),
+          end: Offset.zero,
+        ).animate(curved),
+        child: child,
+      ),
+    );
+  }
 }

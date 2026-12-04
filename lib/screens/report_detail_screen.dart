@@ -15,6 +15,7 @@ import '../theme.dart';
 import '../utils.dart';
 import '../widgets/common.dart';
 import '../widgets/handover.dart';
+import '../widgets/ownership_claims.dart';
 
 class ReportDetailScreen extends StatefulWidget {
   final String reportId;
@@ -34,19 +35,16 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.canvas,
+      backgroundColor: AppColors.offWhite,
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           'Report details',
-          style: TextStyle(
-            color: AppColors.navy,
-            fontWeight: FontWeight.w800,
-          ),
+          style: AppText.display(size: 20, weight: FontWeight.w700),
         ),
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.offWhite,
         elevation: 0,
         scrolledUnderElevation: 0,
-        iconTheme: const IconThemeData(color: AppColors.navy),
+        iconTheme: const IconThemeData(color: AppColors.darkNavy),
       ),
       body: StreamBuilder<Report?>(
         stream: _stream,
@@ -93,6 +91,8 @@ class _DetailBodyState extends State<_DetailBody> {
   /// Photo, AI labels, GPS distance and a "read aloud" (TTS) button.
   Widget _extras(Report report) {
     final dist = LocationService.instance.distanceTo(report.lat, report.lng);
+    final validTags =
+        report.imageLabels.where((tag) => tag.trim().isNotEmpty).toList();
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       if (report.hasPhoto) ...[
         const SizedBox(height: 14),
@@ -107,10 +107,10 @@ class _DetailBodyState extends State<_DetailBody> {
           ),
         ),
       ],
-      if (report.imageLabels.isNotEmpty) ...[
+      if (validTags.isNotEmpty) ...[
         const SizedBox(height: 10),
         Wrap(spacing: 6, runSpacing: 4, children: [
-          for (final l in report.imageLabels)
+          for (final l in validTags)
             Chip(
               avatar: const Icon(Icons.auto_awesome, size: 14),
               label: Text(l, style: const TextStyle(fontSize: 12)),
@@ -120,7 +120,8 @@ class _DetailBodyState extends State<_DetailBody> {
       if (report.hasGps) ...[
         const SizedBox(height: 8),
         Row(children: [
-          const Icon(Icons.location_on_outlined, size: 18, color: AppColors.slate),
+          const Icon(Icons.location_on_outlined,
+              size: 18, color: AppColors.slate),
           const SizedBox(width: 6),
           Text(
             dist == null
@@ -132,7 +133,8 @@ class _DetailBodyState extends State<_DetailBody> {
       ],
       const SizedBox(height: 6),
       TextButton.icon(
-        onPressed: () => TtsService.instance.speak(LocalSi.speakReport(report), force: true),
+        onPressed: () =>
+            TtsService.instance.speak(LocalSi.speakReport(report), force: true),
         icon: const Icon(Icons.volume_up_outlined),
         label: const Text('Read aloud'),
       ),
@@ -157,7 +159,7 @@ class _DetailBodyState extends State<_DetailBody> {
             title: const Text('Mark as resolved?'),
             content: const Text(
               'Use this when the item has been handed back to its owner. '
-                  'A resolved report cannot be reopened.',
+              'A resolved report cannot be reopened.',
             ),
             actions: [
               TextButton(
@@ -180,7 +182,8 @@ class _DetailBodyState extends State<_DetailBody> {
       if (to == ReportStatus.resolved) {
         final me = repo.currentUser;
         if (me != null) {
-          await UrpService.award(me.uid, LocalSi.pointsResolved, 'Report resolved');
+          await UrpService.award(
+              me.uid, LocalSi.pointsResolved, 'Report resolved');
         }
       }
 
@@ -206,7 +209,7 @@ class _DetailBodyState extends State<_DetailBody> {
       child: Text(
         title,
         style: const TextStyle(
-          color: AppColors.ink,
+          color: Color(0xFF0B2545),
           fontSize: 18,
           fontWeight: FontWeight.w800,
         ),
@@ -228,12 +231,12 @@ class _DetailBodyState extends State<_DetailBody> {
             width: 42,
             height: 42,
             decoration: BoxDecoration(
-              color: AppColors.teal.withValues(alpha: 0.10),
+              color: Color(0xFFD6EFFF),
               borderRadius: BorderRadius.circular(13),
             ),
             child: Icon(
               icon,
-              color: AppColors.navy,
+              color: Color(0xFF0B2545),
               size: 21,
             ),
           ),
@@ -253,7 +256,7 @@ class _DetailBodyState extends State<_DetailBody> {
                 Text(
                   value,
                   style: const TextStyle(
-                    color: AppColors.ink,
+                    color: Color(0xFF0B2545),
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
                   ),
@@ -272,8 +275,15 @@ class _DetailBodyState extends State<_DetailBody> {
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.border),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x080B2545),
+            blurRadius: 14,
+            offset: Offset(0, 5),
+          ),
+        ],
       ),
       child: child,
     );
@@ -303,7 +313,7 @@ class _DetailBodyState extends State<_DetailBody> {
               Text(
                 report.title,
                 style: const TextStyle(
-                  color: AppColors.ink,
+                  color: Color(0xFF0B2545),
                   fontSize: 25,
                   fontWeight: FontWeight.w800,
                 ),
@@ -381,7 +391,7 @@ class _DetailBodyState extends State<_DetailBody> {
                       children: [
                         const Icon(
                           Icons.lock_outline,
-                          color: AppColors.navy,
+                          color: Color(0xFF0B2545),
                         ),
                         const SizedBox(width: 10),
                         const Expanded(
@@ -390,7 +400,7 @@ class _DetailBodyState extends State<_DetailBody> {
                             style: TextStyle(
                               fontSize: 17,
                               fontWeight: FontWeight.w800,
-                              color: AppColors.ink,
+                              color: Color(0xFF0B2545),
                             ),
                           ),
                         ),
@@ -421,8 +431,8 @@ class _DetailBodyState extends State<_DetailBody> {
 
           const SizedBox(height: 16),
 
-          // HANDOVER REQUESTS
-          _HandoverRequestsSection(report: report),
+          if (report.type == ReportType.found)
+            OwnershipClaimsSection(report: report),
 
           const SizedBox(height: 16),
 
@@ -434,7 +444,7 @@ class _DetailBodyState extends State<_DetailBody> {
                 _sectionTitle('Manage report'),
                 const Text(
                   'Update the status when there is progress '
-                      'in returning or recovering the item.',
+                  'in returning or recovering the item.',
                   style: TextStyle(
                     color: AppColors.slate,
                     fontSize: 14,
@@ -470,21 +480,6 @@ class _DetailBodyState extends State<_DetailBody> {
                         label: const Text('Reopen report'),
                       ),
                     ),
-                  const SizedBox(height: 8),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.icon(
-                      onPressed: _statusUpdating
-                          ? null
-                          : () => _change(context, ReportStatus.resolved),
-                      icon: const Icon(Icons.check_circle_outline),
-                      label: const Text('Mark as resolved'),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.navy,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                      ),
-                    ),
-                  ),
                 ],
               ],
             ),
@@ -495,7 +490,10 @@ class _DetailBodyState extends State<_DetailBody> {
         ]
 
         // VISITOR AREA
-        else if (report.status != ReportStatus.resolved) ...[
+        else if (report.status != ReportStatus.resolved &&
+            report.type == ReportType.found) ...[
+          OwnershipClaimsSection(report: report),
+          const SizedBox(height: 12),
           _card(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -504,8 +502,7 @@ class _DetailBodyState extends State<_DetailBody> {
                   report.isLost ? 'Found this item?' : 'Claim this item',
                 ),
                 const Text(
-                  'Send a request to the report owner to arrange '
-                      'a safe handover.',
+                  'Verify a detail only the owner knows to arrange a safe campus handover.',
                   style: TextStyle(
                     color: AppColors.slate,
                     fontSize: 14,
@@ -517,14 +514,14 @@ class _DetailBodyState extends State<_DetailBody> {
                   width: double.infinity,
                   child: FilledButton.icon(
                     onPressed: () => _contact(context),
-                    icon: const Icon(Icons.mail_outline),
+                    icon: const Icon(Icons.verified_user_outlined),
                     label: Text(
                       report.isLost
-                          ? 'I found this item'
-                          : 'This is mine',
+                          ? 'Report that you found it'
+                          : 'This is mine · Verify',
                     ),
                     style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.navy,
+                      backgroundColor: AppColors.darkNavy,
                       padding: const EdgeInsets.symmetric(vertical: 15),
                     ),
                   ),
@@ -542,7 +539,7 @@ class _DetailBodyState extends State<_DetailBody> {
                     Expanded(
                       child: Text(
                         'Safety first: meet in a public campus place. '
-                            'The owner should verify the item before handover.',
+                        'The owner should verify the item before handover.',
                         style: TextStyle(
                           color: AppColors.slate,
                           fontSize: 12,
@@ -555,20 +552,22 @@ class _DetailBodyState extends State<_DetailBody> {
               ],
             ),
           ),
+          if (report.status == ReportStatus.open)
+            _MatchesSection(report: report),
         ] else
           _card(
             child: const Row(
               children: [
                 Icon(
                   Icons.check_circle,
-                  color: AppColors.teal,
+                  color: Color(0xFF0096FF),
                 ),
                 SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     'This report has been resolved.',
                     style: TextStyle(
-                      color: AppColors.ink,
+                      color: Color(0xFF0B2545),
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -593,14 +592,13 @@ class _HandoverRequestsSection extends StatefulWidget {
       _HandoverRequestsSectionState();
 }
 
-class _HandoverRequestsSectionState
-    extends State<_HandoverRequestsSection> {
+class _HandoverRequestsSectionState extends State<_HandoverRequestsSection> {
   final Set<String> _respondingRequestIds = {};
 
   Future<void> _respond(
-      AppNotification request,
-      bool accepted,
-      ) async {
+    AppNotification request,
+    bool accepted,
+  ) async {
     if (!_respondingRequestIds.add(request.id)) return;
     setState(() {});
 
@@ -612,7 +610,8 @@ class _HandoverRequestsSectionState
 
       final me = repo.currentUser;
       if (accepted && me != null) {
-        await UrpService.award(me.uid, LocalSi.pointsHandoverAccepted, 'Handover accepted');
+        await UrpService.award(
+            me.uid, LocalSi.pointsHandoverAccepted, 'Handover accepted');
       }
 
       if (!mounted) return;
@@ -639,16 +638,32 @@ class _HandoverRequestsSectionState
     }
   }
 
+  Future<void> _openSafeHandover(
+    BuildContext context,
+    Report report,
+    AppNotification request,
+  ) async {
+    final closed = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _SafeHandoverSheet(report: report, request: request),
+    );
+    if (closed == true && context.mounted) {
+      Navigator.of(context).popUntil((route) => route.isFirst);
+    }
+  }
+
   Color _statusColor(String status) {
     switch (status) {
       case ClaimStatus.accepted:
-        return AppColors.teal;
+        return Color(0xFF0096FF);
 
       case ClaimStatus.declined:
-        return Colors.redAccent;
+        return Color(0xFFE58C7C);
 
       default:
-        return AppColors.amber;
+        return Color(0xFFEAB308);
     }
   }
 
@@ -671,8 +686,15 @@ class _HandoverRequestsSectionState
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.border),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x080B2545),
+            blurRadius: 14,
+            offset: Offset(0, 5),
+          ),
+        ],
       ),
       child: child,
     );
@@ -691,7 +713,7 @@ class _HandoverRequestsSectionState
                 const Text(
                   'Handover requests',
                   style: TextStyle(
-                    color: AppColors.ink,
+                    color: Color(0xFF0B2545),
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
                   ),
@@ -717,7 +739,7 @@ class _HandoverRequestsSectionState
                 Text(
                   'Handover requests',
                   style: TextStyle(
-                    color: AppColors.ink,
+                    color: Color(0xFF0B2545),
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
                   ),
@@ -739,9 +761,18 @@ class _HandoverRequestsSectionState
                 Text(
                   'Handover requests',
                   style: TextStyle(
-                    color: AppColors.ink,
+                    color: Color(0xFF0B2545),
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
+                  ),
+                ),
+                SizedBox(height: 8),
+                Text(
+                  'Review requests before arranging the handover.',
+                  style: TextStyle(
+                    color: AppColors.slate,
+                    fontSize: 13,
+                    height: 1.5,
                   ),
                 ),
                 SizedBox(height: 8),
@@ -765,7 +796,7 @@ class _HandoverRequestsSectionState
               const Text(
                 'Handover requests',
                 style: TextStyle(
-                  color: AppColors.ink,
+                  color: Color(0xFF0B2545),
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
                 ),
@@ -794,6 +825,11 @@ class _HandoverRequestsSectionState
                           !_respondingRequestIds.contains(request.id)
                       ? () => _respond(request, false)
                       : null,
+                  onStartHandover: request.claimStatus ==
+                              ClaimStatus.accepted &&
+                          widget.report.status != ReportStatus.resolved
+                      ? () => _openSafeHandover(context, widget.report, request)
+                      : null,
                 ),
             ],
           ),
@@ -810,6 +846,7 @@ class _RequestCard extends StatelessWidget {
   final bool processing;
   final VoidCallback? onAccept;
   final VoidCallback? onDecline;
+  final VoidCallback? onStartHandover;
 
   const _RequestCard({
     required this.request,
@@ -818,6 +855,7 @@ class _RequestCard extends StatelessWidget {
     required this.processing,
     required this.onAccept,
     required this.onDecline,
+    this.onStartHandover,
   });
 
   @override
@@ -826,7 +864,7 @@ class _RequestCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
-        color: AppColors.canvas,
+        color: Color(0xFFF8FAFC),
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: AppColors.border),
       ),
@@ -840,12 +878,12 @@ class _RequestCard extends StatelessWidget {
                 width: 42,
                 height: 42,
                 decoration: BoxDecoration(
-                  color: AppColors.navy.withValues(alpha: 0.08),
+                  color: Color(0xFF0B2545).withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(13),
                 ),
                 child: const Icon(
                   Icons.person_outline,
-                  color: AppColors.navy,
+                  color: Color(0xFF0B2545),
                 ),
               ),
               const SizedBox(width: 12),
@@ -856,7 +894,7 @@ class _RequestCard extends StatelessWidget {
                     Text(
                       request.fromName,
                       style: const TextStyle(
-                        color: AppColors.ink,
+                        color: Color(0xFF0B2545),
                         fontSize: 15,
                         fontWeight: FontWeight.w800,
                       ),
@@ -903,12 +941,23 @@ class _RequestCard extends StatelessWidget {
             child: Text(
               request.body,
               style: const TextStyle(
-                color: AppColors.ink,
+                color: Color(0xFF0B2545),
                 fontSize: 13,
                 height: 1.5,
               ),
             ),
           ),
+          if (onStartHandover != null) ...[
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: onStartHandover,
+                icon: const Icon(Icons.qr_code_2_rounded),
+                label: const Text('Start Safe Handover'),
+              ),
+            ),
+          ],
           if (request.claimStatus == ClaimStatus.pending) ...[
             const SizedBox(height: 14),
             Row(
@@ -917,9 +966,9 @@ class _RequestCard extends StatelessWidget {
                   child: OutlinedButton(
                     onPressed: onDecline,
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.redAccent,
+                      foregroundColor: Color(0xFFCE6F62),
                       side: const BorderSide(
-                        color: Colors.redAccent,
+                        color: Color(0xFFE7A49A),
                       ),
                       padding: const EdgeInsets.symmetric(
                         vertical: 12,
@@ -939,7 +988,7 @@ class _RequestCard extends StatelessWidget {
                   child: FilledButton(
                     onPressed: onAccept,
                     style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.navy,
+                      backgroundColor: Color(0xFF0B2545),
                       padding: const EdgeInsets.symmetric(
                         vertical: 12,
                       ),
@@ -965,6 +1014,25 @@ class _RequestCard extends StatelessWidget {
   }
 }
 
+class _MatchPlaceholder extends StatelessWidget {
+  const _MatchPlaceholder();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 52,
+      height: 52,
+      color: Color(0xFFD6EFFF),
+      alignment: Alignment.center,
+      child: const Icon(
+        Icons.inventory_2_outlined,
+        color: Color(0xFF0B2545),
+        size: 23,
+      ),
+    );
+  }
+}
+
 class _MatchesSection extends StatefulWidget {
   final Report report;
 
@@ -976,7 +1044,7 @@ class _MatchesSection extends StatefulWidget {
 
 class _MatchesSectionState extends State<_MatchesSection> {
   late final Future<List<MatchResult>> _future =
-  repo.findMatchesFor(widget.report);
+      repo.findMatchesFor(widget.report);
 
   @override
   Widget build(BuildContext context) {
@@ -986,8 +1054,15 @@ class _MatchesSectionState extends State<_MatchesSection> {
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(20),
           border: Border.all(color: AppColors.border),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x080B2545),
+              blurRadius: 14,
+              offset: Offset(0, 5),
+            ),
+          ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -995,7 +1070,7 @@ class _MatchesSectionState extends State<_MatchesSection> {
             const Text(
               'Possible matches',
               style: TextStyle(
-                color: AppColors.ink,
+                color: Color(0xFF0B2545),
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
               ),
@@ -1003,7 +1078,7 @@ class _MatchesSectionState extends State<_MatchesSection> {
             const SizedBox(height: 8),
             const Text(
               'Matched by category, location and shared keywords. '
-                  'A match is only a candidate, not proof of ownership.',
+              'A match is only a candidate, not proof of ownership.',
               style: TextStyle(
                 color: AppColors.slate,
                 fontSize: 13,
@@ -1028,13 +1103,27 @@ class _MatchesSectionState extends State<_MatchesSection> {
                 }
 
                 if (snapshot.data!.isEmpty) {
-                  return const Text(
-                    'No matching reports yet. '
-                        'You will get a notification when one appears.',
-                    style: TextStyle(
-                      color: AppColors.slate,
-                      height: 1.5,
-                    ),
+                  return Row(
+                    children: [
+                      SizedBox(
+                        width: 76,
+                        height: 76,
+                        child: Image.asset(
+                          'assets/mascot/Penguin2_002_r1_c2.png',
+                          fit: BoxFit.contain,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      const Expanded(
+                        child: Text(
+                          "No matching reports yet. You'll get an alert as soon as one appears.",
+                          style: TextStyle(
+                            color: AppColors.slate,
+                            height: 1.45,
+                          ),
+                        ),
+                      ),
+                    ],
                   );
                 }
 
@@ -1044,10 +1133,23 @@ class _MatchesSectionState extends State<_MatchesSection> {
                       Container(
                         margin: const EdgeInsets.only(bottom: 10),
                         decoration: BoxDecoration(
-                          color: AppColors.canvas,
+                          color: Color(0xFFF8FAFC),
                           borderRadius: BorderRadius.circular(16),
                         ),
                         child: ListTile(
+                          leading: ClipRRect(
+                            borderRadius: BorderRadius.circular(10),
+                            child: match.report.hasPhoto
+                                ? Image.memory(
+                                    base64Decode(match.report.photoThumb),
+                                    width: 52,
+                                    height: 52,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, __, ___) =>
+                                        const _MatchPlaceholder(),
+                                  )
+                                : const _MatchPlaceholder(),
+                          ),
                           title: Text(
                             match.report.title,
                             style: const TextStyle(
@@ -1056,11 +1158,16 @@ class _MatchesSectionState extends State<_MatchesSection> {
                           ),
                           subtitle: Text(
                             '${match.report.location}\n'
-                                '${match.reasons.join(' • ')}',
+                            '${match.reasons.join(' • ')}',
                           ),
                           isThreeLine: true,
                           trailing: Chip(
-                            label: Text('${match.score}/100'),
+                            backgroundColor: AppColors.cyanTint,
+                            label: Text(
+                              '${match.score}%',
+                              style: AppText.mono(
+                                  size: 12, color: AppColors.secondary),
+                            ),
                           ),
                           onTap: () {
                             Navigator.of(context).push(
@@ -1079,6 +1186,172 @@ class _MatchesSectionState extends State<_MatchesSection> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _SafeHandoverSheet extends StatefulWidget {
+  final Report report;
+  final AppNotification request;
+
+  const _SafeHandoverSheet({required this.report, required this.request});
+
+  @override
+  State<_SafeHandoverSheet> createState() => _SafeHandoverSheetState();
+}
+
+class _SafeHandoverSheetState extends State<_SafeHandoverSheet> {
+  bool _confirming = false;
+  bool _closed = false;
+  String? _error;
+
+  String get _code {
+    final hash = (widget.report.id.hashCode ^ widget.request.id.hashCode).abs();
+    return 'TMU-${hash.toString().padLeft(6, '0').substring(0, 6)}';
+  }
+
+  Future<void> _confirmHandover() async {
+    if (_confirming) return;
+    setState(() {
+      _confirming = true;
+      _error = null;
+    });
+    try {
+      await repo.updateStatus(widget.report.id, ReportStatus.resolved);
+      final me = repo.currentUser;
+      if (me != null) {
+        await UrpService.award(
+            me.uid, LocalSi.pointsResolved, 'Safe handover completed');
+      }
+      if (mounted) setState(() => _closed = true);
+    } on RepoException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _confirming = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final r = widget.report;
+    final spot = r.handoverNote.isNotEmpty ? r.handoverNote : r.location;
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 22),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(28),
+        boxShadow: AppColors.cardShadow,
+      ),
+      child: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 240),
+        child: _closed
+            ? Column(
+                key: const ValueKey('closed'),
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Image.asset(
+                      'assets/mascot/Penguin2_009_r3_c3.png',
+                      height: 110,
+                      fit: BoxFit.contain,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text('Case closed',
+                      textAlign: TextAlign.center,
+                      style: AppText.display(size: 24)),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Your item has been safely returned.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                        color: AppColors.onSurfaceVariant, fontSize: 15),
+                  ),
+                  const SizedBox(height: 20),
+                  FilledButton(
+                    onPressed: () => Navigator.pop(context, true),
+                    child: const Text('Back to Campus Feed'),
+                  ),
+                ],
+              )
+            : Column(
+                key: const ValueKey('handover'),
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: AppColors.outlineVariant,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text('Safe Handover', style: AppText.display(size: 22)),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Meet at a safe campus point and verify this one-time code together.',
+                    style: const TextStyle(
+                        color: AppColors.onSurfaceVariant, fontSize: 13),
+                  ),
+                  const SizedBox(height: 16),
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: AppColors.offWhite,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                          color: AppColors.cyan.withValues(alpha: 0.3)),
+                    ),
+                    child: Column(
+                      children: [
+                        const Icon(Icons.qr_code_2_rounded,
+                            size: 84, color: AppColors.darkNavy),
+                        const SizedBox(height: 8),
+                        Text(_code,
+                            style: AppText.mono(
+                                size: 18, color: AppColors.secondary)),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Text('Owner: ${r.ownerName}',
+                      style: const TextStyle(fontSize: 13)),
+                  Text('Other party: ${widget.request.fromName}',
+                      style: const TextStyle(fontSize: 13)),
+                  Text('Safe point: $spot',
+                      style: const TextStyle(fontSize: 13)),
+                  Text('Time: ${fmtDateTime(DateTime.now())}',
+                      style: const TextStyle(fontSize: 13)),
+                  if (_error != null) ...[
+                    const SizedBox(height: 8),
+                    Text(_error!,
+                        style: const TextStyle(
+                            color: AppColors.error, fontSize: 13)),
+                  ],
+                  const SizedBox(height: 16),
+                  FilledButton.icon(
+                    onPressed: _confirming ? null : _confirmHandover,
+                    icon: _confirming
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                                strokeWidth: 2, color: Colors.white),
+                          )
+                        : const Icon(Icons.check_circle_outline),
+                    label: Text(_confirming
+                        ? 'Closing case...'
+                        : 'Confirm Safe Handover'),
+                  ),
+                ],
+              ),
       ),
     );
   }

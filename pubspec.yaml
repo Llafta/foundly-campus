@@ -34,6 +34,8 @@ dependencies:
   sensors_plus: ^6.1.0                  # accelerometer (shake)
   permission_handler: ^11.3.1           # runtime permissions
   url_launcher: ^6.3.2
+  qr_flutter: ^4.1.0
+  mobile_scanner: ^7.0.0
 
 dev_dependencies:
   flutter_test:
@@ -42,3 +44,6 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/images/
+    - assets/mascot/

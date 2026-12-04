@@ -1,4 +1,6 @@
 
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 
 import '../config.dart';
@@ -7,7 +9,6 @@ import '../screens/report_detail_screen.dart';
 import '../theme.dart';
 import '../utils.dart';
 import 'common.dart';
-import 'handover.dart';
 
 IconData categoryIcon(String c) {
   switch (c) {
@@ -52,6 +53,18 @@ class ReportCard extends StatelessWidget {
     );
   }
 
+  Widget _mediaPlaceholder(bool lost) {
+    return Container(
+      color: lost ? AppColors.lostBg : AppColors.foundBg,
+      alignment: Alignment.center,
+      child: Icon(
+        categoryIcon(report.category),
+        size: 40,
+        color: lost ? AppColors.lostFg : AppColors.foundFg,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final r = report;
@@ -59,95 +72,40 @@ class ReportCard extends StatelessWidget {
     final lost = r.isLost;
     final theme = Theme.of(context);
 
-    Widget? action;
-
-    // Keep the original report action logic.
-    if (r.status != ReportStatus.resolved) {
-      if (isMine) {
-        action = OutlinedButton(
-          onPressed: () => _open(context),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: AppColors.navy,
-            minimumSize: const Size(double.infinity, 48),
-            side: const BorderSide(
-              color: AppColors.navy,
-              width: 1.4,
-            ),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
-          ),
-          child: const Text(
-            'Manage',
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        );
-      } else if (lost) {
-        action = FilledButton(
-          onPressed: () => requestHandover(context, r),
-          style: FilledButton.styleFrom(
-            backgroundColor: AppColors.navy,
-            foregroundColor: Colors.white,
-            minimumSize: const Size(double.infinity, 48),
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
-          ),
-          child: const Text(
-            'I Found This',
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        );
-      } else {
-        action = FilledButton(
-          onPressed: () => requestHandover(context, r),
-          style: FilledButton.styleFrom(
-            backgroundColor: AppColors.amber,
-            foregroundColor: AppColors.navy,
-            minimumSize: const Size(double.infinity, 48),
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
-          ),
-          child: const Text(
-            'Claim Item',
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        );
-      }
-    }
+    final action = OutlinedButton(
+      onPressed: () => _open(context),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: AppColors.navy,
+        minimumSize: const Size(double.infinity, 36),
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        side: const BorderSide(color: AppColors.border),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+        ),
+      ),
+      child: Text(
+        isMine ? 'Manage' : 'View',
+        style: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
 
     return Container(
       margin: const EdgeInsets.symmetric(
-        horizontal: 16,
-        vertical: 7,
+        horizontal: 2,
+        vertical: 3,
       ),
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surfaceContainerLow,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: AppColors.border,
+          color: AppColors.outlineVariant.withValues(alpha: 0.4),
           width: 1,
         ),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0A0F172A),
-            blurRadius: 7,
-            offset: Offset(0, 2),
-          ),
-        ],
+        boxShadow: AppColors.cardShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -205,134 +163,101 @@ class ReportCard extends StatelessWidget {
             ),
 
           // REPORT INFORMATION
-          InkWell(
-            onTap: () => _open(context),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                16,
-                16,
-                16,
-                12,
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // CATEGORY ICON
-                  Container(
-                    width: 72,
-                    height: 72,
-                    decoration: BoxDecoration(
-                      color: lost
-                          ? AppColors.lostBg
-                          : AppColors.foundBg,
-                      borderRadius: BorderRadius.circular(17),
-                    ),
-                    child: Icon(
-                      categoryIcon(r.category),
-                      size: 34,
-                      color: lost
-                          ? AppColors.lostFg
-                          : AppColors.foundFg,
-                    ),
-                  ),
-
-                  const SizedBox(width: 14),
-
-                  // ITEM INFORMATION
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: 110,
+                    child: Stack(
+                      fit: StackFit.expand,
                       children: [
-                        Text(
-                          r.title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            color: AppColors.ink,
-                            fontWeight: FontWeight.w800,
-                            height: 1.2,
+                        if (r.hasPhoto)
+                          Image.memory(
+                            base64Decode(r.photoThumb),
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => _mediaPlaceholder(lost),
+                          )
+                        else
+                          _mediaPlaceholder(lost),
+                        Positioned(
+                          top: 7,
+                          left: 7,
+                          right: 7,
+                          child: Wrap(
+                            spacing: 5,
+                            runSpacing: 4,
+                            children: [
+                              TypeBadge(r.type),
+                              StatusChip(r.status),
+                            ],
                           ),
-                        ),
-
-                        const SizedBox(height: 8),
-
-                        // TYPE AND STATUS
-                        Wrap(
-                          spacing: 6,
-                          runSpacing: 5,
-                          children: [
-                            TypeBadge(r.type),
-                            StatusChip(r.status),
-                          ],
-                        ),
-
-                        const SizedBox(height: 9),
-
-                        // LOCATION
-                        Row(
-                          children: [
-                            const Icon(
-                              Icons.location_on_outlined,
-                              size: 17,
-                              color: AppColors.slate,
-                            ),
-                            const SizedBox(width: 5),
-                            Expanded(
-                              child: Text(
-                                r.location,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: AppColors.slate,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-
-                        const SizedBox(height: 4),
-
-                        // TIME
-                        Row(
-                          children: [
-                            const Icon(
-                              Icons.access_time_rounded,
-                              size: 16,
-                              color: AppColors.slate,
-                            ),
-                            const SizedBox(width: 5),
-                            Text(
-                              timeAgo(r.createdAt),
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: AppColors.slate,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ],
                         ),
                       ],
                     ),
                   ),
-                ],
-              ),
+                ),
+                const SizedBox(height: 9),
+                InkWell(
+                  onTap: () => _open(context),
+                  child: Text(
+                    r.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: AppColors.ink,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.location_on_outlined,
+                      size: 15,
+                      color: AppColors.slate,
+                    ),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Text(
+                        r.location,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: AppColors.slate,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 5),
+                    Flexible(
+                      child: Text(
+                        timeAgo(r.createdAt),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.end,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: AppColors.slate,
+                          fontSize: 10,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
 
           // ACTION BUTTON
-          if (action != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                16,
-                0,
-                16,
-                16,
-              ),
-              child: SizedBox(
-                width: double.infinity,
-                child: action,
-              ),
-            ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+            child: SizedBox(width: double.infinity, child: action),
+          ),
         ],
       ),
     );

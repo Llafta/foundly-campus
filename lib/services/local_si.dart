@@ -91,4 +91,97 @@ class LocalSi {
     if (r.description.trim().isNotEmpty) b.write(' ${r.description.trim()}');
     return b.toString();
   }
+
+  /// Deterministic voice-to-report extractor used by Quick Report.
+  static VoiceDraft parseVoiceDraft(String rawSpeech) {
+    final speech = rawSpeech.trim();
+    final lower = speech.toLowerCase();
+
+    final isFound = RegExp(r'\b(found|ketemu|temu|menemukan|ditemukan)\b').hasMatch(lower) &&
+        !RegExp(r'\b(lost|hilang|kehilangan|missing)\b').hasMatch(lower);
+    final type = isFound ? ReportType.found : ReportType.lost;
+
+    String category = 'Other';
+    if (RegExp(r'\b(phone|iphone|samsung|xiaomi|hp|handphone|smartphone)\b').hasMatch(lower)) {
+      category = 'Phone';
+    } else if (RegExp(r'\b(wallet|purse|dompet|card|kartu)\b').hasMatch(lower)) {
+      category = 'Wallet / Cards';
+    } else if (RegExp(r'\b(key|keys|kunci)\b').hasMatch(lower)) {
+      category = 'Keys';
+    } else if (RegExp(r'\b(bag|backpack|tas|ransel)\b').hasMatch(lower)) {
+      category = 'Bag';
+    } else if (RegExp(r'\b(laptop|macbook|charger|headphone|headphones|earphone|airpods|tablet|ipad)\b').hasMatch(lower)) {
+      category = 'Laptop / Electronics';
+    } else if (RegExp(r'\b(book|notebook|buku|catatan)\b').hasMatch(lower)) {
+      category = 'Books / Notes';
+    } else if (RegExp(r'\b(jacket|shirt|hoodie|jaket|baju|sweater|hat|topi)\b').hasMatch(lower)) {
+      category = 'Clothing';
+    } else if (RegExp(r'\b(ktm|student card|id card|ktp|sim)\b').hasMatch(lower)) {
+      category = 'ID / Student Card';
+    }
+
+    String location = 'Other';
+    if (RegExp(r'\b(library|perpus|perpustakaan)\b').hasMatch(lower)) {
+      location = 'Library';
+    } else if (RegExp(r'\b(cafeteria|canteen|kantin)\b').hasMatch(lower)) {
+      location = 'Cafeteria';
+    } else if (RegExp(r'\b(classroom|class|kelas|ruang)\b').hasMatch(lower)) {
+      location = 'Classroom';
+    } else if (RegExp(r'\b(admin|administration|rektorat|tu)\b').hasMatch(lower)) {
+      location = 'Administration Building';
+    } else if (RegExp(r'\b(parking|parkir|parkiran)\b').hasMatch(lower)) {
+      location = 'Parking Area';
+    } else if (RegExp(r'\b(sports|gym|lapangan|gor)\b').hasMatch(lower)) {
+      location = 'Sports Hall';
+    }
+
+    // Build a concise title by stripping common filler words and location clauses.
+    var cleaned = speech
+        .replaceAll(
+            RegExp(
+              r'\b(i|my|a|an|the|lost|found|near|at|in|around|by|saya|aku|hilang|ketemu|menemukan|ditemukan|di|dekat|sekitar)\b',
+              caseSensitive: false,
+            ),
+            ' ')
+        .replaceAll(
+            RegExp(
+              r'\b(library|cafeteria|canteen|classroom|administration building|parking area|sports hall|perpus|perpustakaan|kantin|kelas|parkir|parkiran)\b',
+              caseSensitive: false,
+            ),
+            ' ')
+        .replaceAll(RegExp(r'[^\w\s/-]'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+
+    if (cleaned.length < 3) {
+      cleaned = category == 'Other' ? 'Lost item' : category;
+    } else if (cleaned.length > 60) {
+      cleaned = cleaned.substring(0, 60).trim();
+    }
+    final title = '${cleaned[0].toUpperCase()}${cleaned.substring(1)}';
+
+    return VoiceDraft(
+      type: type,
+      category: category,
+      location: location,
+      title: title,
+      description: speech,
+    );
+  }
+}
+
+class VoiceDraft {
+  final String type;
+  final String category;
+  final String location;
+  final String title;
+  final String description;
+
+  const VoiceDraft({
+    required this.type,
+    required this.category,
+    required this.location,
+    required this.title,
+    required this.description,
+  });
 }

@@ -1,4 +1,3 @@
-
 import '../models/app_notification.dart';
 import '../models/report.dart';
 import 'matching.dart';
@@ -41,7 +40,8 @@ abstract class Repository {
   // --- Authentication ---
   Stream<AppUser?> authChanges();
   AppUser? get currentUser;
-  Future<void> signUp(String name, String email, String password, {String role = 'Student'});
+  Future<void> signUp(String name, String email, String password,
+      {String role = 'Student'});
   Future<void> signIn(String email, String password);
   Future<void> signOut();
 
@@ -49,12 +49,25 @@ abstract class Repository {
   Stream<List<Report>> watchReports();
   Stream<Report?> watchReport(String id);
   Future<CreateResult> createReport(
-      Report draft, {
-        String privateDetail = '',
-      });
+    Report draft, {
+    String privateDetail = '',
+    List<String> verificationQuestions = const [],
+    List<String> verificationAnswers = const [],
+  });
   Future<void> updateStatus(String reportId, String newStatus);
   Future<List<MatchResult>> findMatchesFor(Report report);
   Future<String?> getPrivateDetail(String reportId);
+  Future<List<String>> getVerificationQuestions(String reportId);
+  Future<List<String>> getVerificationAnswers(String reportId);
+  Future<void> saveVerificationQuestions(
+      String reportId, List<String> questions, List<String> answers);
+  Stream<List<OwnershipClaim>> watchClaims(String reportId);
+  Future<String> submitClaim(
+      Report report, List<String> answers, String dropPointId);
+  Future<void> reviewClaim(String claimId, bool accepted, int score);
+  Future<String> getHandoverToken(String claimId);
+  Future<void> scanHandoverToken(String claimId, String token);
+  Future<void> completeHandover(String claimId);
 
   // --- Notifications ---
   Stream<List<AppNotification>> watchNotifications();
@@ -72,7 +85,24 @@ abstract class Repository {
   /// Accepts or declines an incoming handover request.
   /// The requester will receive a response notification.
   Future<void> respondToHandoverRequest(
-      AppNotification request,
-      bool accepted,
-      );
+    AppNotification request,
+    bool accepted,
+  );
+}
+
+class OwnershipClaim {
+  final String id, reportId, claimantUid, claimantName, dropPointId, status;
+  final List<String> answers;
+  final int score;
+  final DateTime createdAt;
+  const OwnershipClaim(
+      {required this.id,
+      required this.reportId,
+      required this.claimantUid,
+      required this.claimantName,
+      required this.dropPointId,
+      required this.status,
+      required this.answers,
+      required this.score,
+      required this.createdAt});
 }

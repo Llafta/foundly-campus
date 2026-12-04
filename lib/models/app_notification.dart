@@ -1,14 +1,19 @@
-
 class NotificationType {
   static const match = 'MATCH';
   static const claim = 'CLAIM';
   static const response = 'RESPONSE';
+  static const claimNew = 'CLAIM_NEW';
 }
 
 class ClaimStatus {
   static const pending = 'PENDING';
   static const accepted = 'ACCEPTED';
   static const declined = 'DECLINED';
+  static const submitted = 'SUBMITTED';
+  static const verified = 'VERIFIED';
+  static const rejected = 'REJECTED';
+  static const scanned = 'SCANNED';
+  static const completed = 'COMPLETED';
 }
 
 class AppNotification {
@@ -47,19 +52,19 @@ class AppNotification {
   });
 
   AppNotification asRead() => AppNotification(
-    id: id,
-    recipientUid: recipientUid,
-    fromUid: fromUid,
-    fromName: fromName,
-    fromEmail: fromEmail,
-    type: type,
-    title: title,
-    body: body,
-    reportId: reportId,
-    otherReportId: otherReportId,
-    score: score,
-    read: true,
-    createdAt: createdAt,
-    claimStatus: claimStatus,
-  );
+        id: id,
+        recipientUid: recipientUid,
+        fromUid: fromUid,
+        fromName: fromName,
+        fromEmail: fromEmail,
+        type: type,
+        title: title,
+        body: body,
+        reportId: reportId,
+        otherReportId: otherReportId,
+        score: score,
+        read: true,
+        createdAt: createdAt,
+        claimStatus: claimStatus,
+      );
 }

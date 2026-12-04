@@ -1,5 +1,5 @@
-
 import 'dart:async';
+import 'dart:math';
 
 import '../models/app_notification.dart';
 import '../models/report.dart';
@@ -19,6 +19,10 @@ class DemoRepository implements Repository {
   final Map<String, _Account> _accounts = {};
   final List<Report> _reports = [];
   final Map<String, String> _private = {};
+  final Map<String, List<String>> _verification = {};
+  final Map<String, OwnershipClaim> _claims = {};
+  final Map<String, String> _tokens = {};
+  final Set<String> _scanned = {};
   final Map<String, AppNotification> _notifs = {};
 
   AppUser? _user;
@@ -59,15 +63,15 @@ class DemoRepository implements Repository {
   }
 
   void _seed(
-      String uid,
-      String name,
-      String type,
-      String cat,
-      String title,
-      String desc,
-      String loc,
-      String note,
-      ) {
+    String uid,
+    String name,
+    String type,
+    String cat,
+    String title,
+    String desc,
+    String loc,
+    String note,
+  ) {
     final now = DateTime.now();
 
     _reports.add(
@@ -118,7 +122,8 @@ class DemoRepository implements Repository {
   AppUser? get currentUser => _user;
 
   @override
-  Future<void> signUp(String name, String email, String password, {String role = 'Student'}) async {
+  Future<void> signUp(String name, String email, String password,
+      {String role = 'Student'}) async {
     await Future<void>.delayed(const Duration(milliseconds: 300));
 
     final e = email.trim().toLowerCase();
@@ -174,17 +179,19 @@ class DemoRepository implements Repository {
 
   @override
   Stream<Report?> watchReport(String id) => _watch<Report?>(() {
-    for (final r in _reports) {
-      if (r.id == id) return r;
-    }
-    return null;
-  });
+        for (final r in _reports) {
+          if (r.id == id) return r;
+        }
+        return null;
+      });
 
   @override
   Future<CreateResult> createReport(
-      Report r, {
-        String privateDetail = '',
-      }) async {
+    Report r, {
+    String privateDetail = '',
+    List<String> verificationQuestions = const [],
+    List<String> verificationAnswers = const [],
+  }) async {
     final u = _user;
 
     if (u == null) {
@@ -217,6 +224,14 @@ class DemoRepository implements Repository {
     if (privateDetail.trim().isNotEmpty) {
       _private[saved.id] = privateDetail.trim();
     }
+    if (saved.type == ReportType.found &&
+        verificationQuestions.length == 3 &&
+        verificationAnswers.length == 3) {
+      _verification[saved.id] = [
+        ...verificationQuestions,
+        ...verificationAnswers.map((e) => e.trim().toLowerCase())
+      ];
+    }
 
     final matches = Matcher.findMatches(saved, _reports);
     var notified = 0;
@@ -236,7 +251,8 @@ class DemoRepository implements Repository {
         fromEmail: '',
         type: NotificationType.match,
         title: 'Possible match for your ${m.report.type} report',
-        body: 'A new ${saved.type} report "${saved.title}" at ${saved.location} may match '
+        body:
+            'A new ${saved.type} report "${saved.title}" at ${saved.location} may match '
             '"${m.report.title}" (score ${m.score}/100). This is only a candidate - '
             'verify ownership before any handover.',
         reportId: m.report.id,
@@ -273,6 +289,10 @@ class DemoRepository implements Repository {
         'Cannot change status from ${r.status} to $newStatus.',
       );
     }
+    if (newStatus == ReportStatus.resolved) {
+      throw RepoException(
+          'Complete an approved QR handover to resolve this report.');
+    }
 
     _reports[i] = r.withStatus(newStatus);
 
@@ -295,6 +315,179 @@ class DemoRepository implements Repository {
     return _private[reportId];
   }
 
+  @override
+  Future<List<String>> getVerificationQuestions(String reportId) async {
+    if (_reports.every((r) => r.id != reportId || r.ownerUid != _user?.uid))
+      return const [];
+    return (_verification[reportId] ?? const []).take(3).toList();
+  }
+
+  @override
+  Future<List<String>> getVerificationAnswers(String reportId) async {
+    if (_reports.every((r) => r.id != reportId || r.ownerUid != _user?.uid))
+      return const [];
+    return (_verification[reportId] ?? const []).skip(3).toList();
+  }
+
+  @override
+  Future<void> saveVerificationQuestions(
+      String reportId, List<String> questions, List<String> answers) async {
+    final report = _reports.firstWhere((r) => r.id == reportId,
+        orElse: () => throw RepoException('Report not found.'));
+    if (report.ownerUid != _user?.uid ||
+        report.type != ReportType.found ||
+        questions.length != 3 ||
+        answers.length != 3 ||
+        [...questions, ...answers].any((v) => v.trim().isEmpty))
+      throw RepoException(
+          'Add three private questions and answers to your found report.');
+    _verification[reportId] = [
+      ...questions.map((e) => e.trim()),
+      ...answers.map((e) => e.trim().toLowerCase())
+    ];
+    _emit();
+  }
+
+  @override
+  Stream<List<OwnershipClaim>> watchClaims(String reportId) =>
+      _watch(() => _claims.values
+          .where((c) =>
+              c.reportId == reportId &&
+              (_reports.any(
+                      (r) => r.id == reportId && r.ownerUid == _user?.uid) ||
+                  c.claimantUid == _user?.uid))
+          .toList());
+
+  @override
+  Future<String> submitClaim(
+      Report report, List<String> answers, String dropPointId) async {
+    final u = _user;
+    if (u == null || report.ownerUid == u.uid)
+      throw RepoException('You cannot claim your own report.');
+    final id = '${report.id}_${u.uid}';
+    if (_claims.containsKey(id))
+      throw RepoException('You already submitted a claim.');
+    final keys = _verification[report.id];
+    if (keys == null || keys.length < 6 || answers.length != 3)
+      throw RepoException(
+          'The owner has not added verification questions yet.');
+    _claims[id] = OwnershipClaim(
+        id: id,
+        reportId: report.id,
+        claimantUid: u.uid,
+        claimantName: u.name,
+        dropPointId: dropPointId,
+        status: ClaimStatus.submitted,
+        answers: answers,
+        score: 0,
+        createdAt: DateTime.now());
+    final notificationId = '${report.ownerUid}_claim_new_$id';
+    _notifs[notificationId] = AppNotification(
+      id: notificationId,
+      recipientUid: report.ownerUid,
+      fromUid: u.uid,
+      fromName: u.name,
+      fromEmail: '',
+      type: NotificationType.claimNew,
+      title: 'Ownership claim received',
+      body: 'Open your found report to review the private answers.',
+      reportId: report.id,
+      otherReportId: id,
+      score: 0,
+      read: false,
+      createdAt: DateTime.now(),
+    );
+    _emit();
+    return id;
+  }
+
+  @override
+  Future<void> reviewClaim(String claimId, bool accepted, int score) async {
+    final old = _claims[claimId];
+    if (old == null ||
+        _reports
+            .every((r) => r.id != old.reportId || r.ownerUid != _user?.uid) ||
+        old.status != ClaimStatus.submitted)
+      throw RepoException('This claim can no longer be reviewed.');
+    _claims[claimId] = OwnershipClaim(
+        id: old.id,
+        reportId: old.reportId,
+        claimantUid: old.claimantUid,
+        claimantName: old.claimantName,
+        dropPointId: old.dropPointId,
+        status: accepted ? ClaimStatus.verified : ClaimStatus.rejected,
+        answers: old.answers,
+        score: score,
+        createdAt: old.createdAt);
+    if (accepted) await updateStatus(old.reportId, ReportStatus.matched);
+    _emit();
+  }
+
+  @override
+  Future<String> getHandoverToken(String claimId) async {
+    final claim = _claims[claimId];
+    if (claim == null ||
+        claim.status != ClaimStatus.verified ||
+        _reports
+            .every((r) => r.id != claim.reportId || r.ownerUid != _user?.uid))
+      throw RepoException('Verify the claim before preparing handover.');
+    final token = List.generate(
+            24,
+            (_) =>
+                Random.secure().nextInt(256).toRadixString(16).padLeft(2, '0'))
+        .join();
+    _tokens[claimId] = token;
+    return token;
+  }
+
+  @override
+  Future<void> scanHandoverToken(String claimId, String token) async {
+    final claim = _claims[claimId];
+    if (claim == null ||
+        claim.claimantUid != _user?.uid ||
+        claim.status != ClaimStatus.verified ||
+        _tokens[claimId] != token)
+      throw RepoException('This QR is invalid or expired.');
+    _scanned.add(claimId);
+    _claims[claimId] = OwnershipClaim(
+        id: claim.id,
+        reportId: claim.reportId,
+        claimantUid: claim.claimantUid,
+        claimantName: claim.claimantName,
+        dropPointId: claim.dropPointId,
+        status: ClaimStatus.scanned,
+        answers: claim.answers,
+        score: claim.score,
+        createdAt: claim.createdAt);
+    _emit();
+  }
+
+  @override
+  Future<void> completeHandover(String claimId) async {
+    final claim = _claims[claimId];
+    if (claim == null ||
+        claim.status != ClaimStatus.scanned ||
+        _reports
+            .every((r) => r.id != claim.reportId || r.ownerUid != _user?.uid) ||
+        !_scanned.contains(claimId))
+      throw RepoException('Scan the one-time QR before confirming.');
+    _claims[claimId] = OwnershipClaim(
+        id: claim.id,
+        reportId: claim.reportId,
+        claimantUid: claim.claimantUid,
+        claimantName: claim.claimantName,
+        dropPointId: claim.dropPointId,
+        status: ClaimStatus.completed,
+        answers: claim.answers,
+        score: claim.score,
+        createdAt: claim.createdAt);
+    final reportIndex = _reports.indexWhere((r) => r.id == claim.reportId);
+    _reports[reportIndex] =
+        _reports[reportIndex].withStatus(ReportStatus.resolved);
+    _tokens.remove(claimId);
+    _emit();
+  }
+
   // ---------------- Notifications ----------------
 
   @override
@@ -302,9 +495,7 @@ class DemoRepository implements Repository {
     return _watch<List<AppNotification>>(() {
       final uid = _user?.uid;
 
-      final l = _notifs.values
-          .where((n) => n.recipientUid == uid)
-          .toList()
+      final l = _notifs.values.where((n) => n.recipientUid == uid).toList()
         ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
       return l;
@@ -332,9 +523,9 @@ class DemoRepository implements Repository {
 
   @override
   Future<void> sendHandoverRequest(
-      Report target,
-      String message,
-      ) async {
+    Report target,
+    String message,
+  ) async {
     final u = _user;
 
     if (u == null) {
@@ -391,9 +582,9 @@ class DemoRepository implements Repository {
 
   @override
   Future<void> respondToHandoverRequest(
-      AppNotification request,
-      bool accepted,
-      ) async {
+    AppNotification request,
+    bool accepted,
+  ) async {
     final u = _user;
 
     if (u == null) {
@@ -402,8 +593,7 @@ class DemoRepository implements Repository {
 
     final storedRequest = _notifs[request.id];
 
-    if (storedRequest == null ||
-        storedRequest.type != NotificationType.claim) {
+    if (storedRequest == null || storedRequest.type != NotificationType.claim) {
       throw RepoException('Handover request not found.');
     }
 
@@ -416,18 +606,14 @@ class DemoRepository implements Repository {
     }
 
     final reportExists = _reports.any(
-          (r) =>
-      r.id == storedRequest.reportId &&
-          r.ownerUid == u.uid,
+      (r) => r.id == storedRequest.reportId && r.ownerUid == u.uid,
     );
 
     if (!reportExists) {
       throw RepoException('Report not found or access denied.');
     }
 
-    final newStatus = accepted
-        ? ClaimStatus.accepted
-        : ClaimStatus.declined;
+    final newStatus = accepted ? ClaimStatus.accepted : ClaimStatus.declined;
 
     // Update the original request.
     _notifs[request.id] = AppNotification(
