@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../config.dart';
@@ -18,6 +20,8 @@ class _AuthScreenState extends State<AuthScreen> {
   final _password = TextEditingController();
 
   bool _showWelcome = true;
+  int _launchStep = 0;
+  Timer? _launchTimer;
   bool _signUp = false;
   String _role = 'Student';
   bool _busy = false;
@@ -25,7 +29,20 @@ class _AuthScreenState extends State<AuthScreen> {
   String? _error;
 
   @override
+  void initState() {
+    super.initState();
+    _launchTimer = Timer(const Duration(milliseconds: 1200), () {
+      if (!mounted) return;
+      setState(() => _launchStep = 1);
+      _launchTimer = Timer(const Duration(milliseconds: 1200), () {
+        if (mounted) setState(() => _launchStep = 2);
+      });
+    });
+  }
+
+  @override
   void dispose() {
+    _launchTimer?.cancel();
     _name.dispose();
     _email.dispose();
     _password.dispose();
@@ -189,94 +206,194 @@ class _AuthScreenState extends State<AuthScreen> {
     );
   }
 
-  Widget _welcomeScreen() => Scaffold(
-        body: Container(
-          decoration: const BoxDecoration(color: AppColors.darkNavy),
-          child: Stack(
-            children: [
-              SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(28, 28, 28, 26),
-                  child: Column(
-                    children: [
-                      const Spacer(flex: 2),
-                      Container(
-                        padding: const EdgeInsets.all(20),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(32),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.22),
-                          ),
-                        ),
-                        child: Image.asset(
-                          'assets/images/temu_symbol.png',
-                          width: 96,
-                          height: 96,
-                          fit: BoxFit.contain,
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-                      Text(
-                        'Temu',
-                        style: AppText.display(
-                          size: 44,
-                          weight: FontWeight.w700,
-                          color: Colors.white,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      const Text(
-                        'Lost. Found. Reunited.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 17,
-                          fontWeight: FontWeight.w500,
-                          letterSpacing: 0.2,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Verified ownership & safe campus handover.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.78),
-                          fontSize: 13,
-                        ),
-                      ),
-                      const Spacer(flex: 3),
-                      SizedBox(
-                        width: double.infinity,
-                        height: 58,
-                        child: FilledButton(
-                          onPressed: () => setState(() {
-                            _showWelcome = false;
-                            _signUp = false;
-                            _error = null;
-                          }),
-                          style: FilledButton.styleFrom(
-                            backgroundColor: Colors.white,
-                            foregroundColor: AppColors.darkNavy,
-                            shape: const StadiumBorder(),
-                          ),
-                          child: const Text(
-                            'Get Started',
-                            style: TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
+  Widget _welcomeScreen() {
+    const navy = Color(0xFF0B2545);
+    const primary = Color(0xFF0061A7);
+    const offWhite = Color(0xFFF8FAFC);
+    const primaryContainer = Color(0xFFEAF1FF);
+    final ready = _launchStep == 2;
+
+    final background = ready
+        ? const [Color(0x80EAF1FF), offWhite, offWhite]
+        : _launchStep == 0
+            ? const [navy, navy, Color(0x660061A7)]
+            : const [navy, Color(0x400061A7), navy];
+    final title = switch (_launchStep) {
+      0 => 'TEMU',
+      1 => 'Syncing Nearby Spots',
+      _ => 'TEMU',
+    };
+    final description = switch (_launchStep) {
+      0 => 'Connecting to North Campus feed...',
+      1 => 'Checking Main Library, North Cafeteria, and Student Union desks.',
+      _ =>
+        'Your campus Lost & Found hub. Find, verify, and safely return belongings.',
+    };
+
+    return Scaffold(
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: background,
           ),
         ),
-      );
+        child: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 672),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 28, 24, 22),
+                child: Column(
+                  children: [
+                    const Spacer(),
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 280),
+                      switchInCurve: Curves.easeOutCubic,
+                      switchOutCurve: Curves.easeInCubic,
+                      child: Column(
+                        key: ValueKey(_launchStep),
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 112,
+                            height: 112,
+                            clipBehavior: Clip.antiAlias,
+                            decoration: BoxDecoration(
+                              color: navy,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                  color: ready
+                                      ? navy.withValues(alpha: 0.15)
+                                      : Colors.white.withValues(alpha: 0.15)),
+                              boxShadow: const [
+                                BoxShadow(
+                                  color: Color(0x33000000),
+                                  blurRadius: 18,
+                                  offset: Offset(0, 6),
+                                ),
+                              ],
+                            ),
+                            child: Image.asset(
+                              'assets/images/temu_launch_stitch_logo.png',
+                              fit: BoxFit.cover,
+                              semanticLabel: 'TEMU app logo',
+                            ),
+                          ),
+                          const SizedBox(height: 24),
+                          Text(
+                            title,
+                            textAlign: TextAlign.center,
+                            style: AppText.display(
+                              size: ready ? 32 : 24,
+                              weight: FontWeight.w700,
+                              color: ready ? navy : Colors.white,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 320),
+                            child: Text(
+                              description,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: ready
+                                    ? const Color(0xFF444749)
+                                    : primaryContainer,
+                                fontSize: 14,
+                                height: 1.45,
+                              ),
+                            ),
+                          ),
+                          if (!ready) ...[
+                            const SizedBox(height: 30),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(99),
+                                    child: LinearProgressIndicator(
+                                      value: _launchStep == 0 ? 0.48 : 1,
+                                      minHeight: 6,
+                                      backgroundColor:
+                                          Colors.white.withValues(alpha: 0.2),
+                                      valueColor: const AlwaysStoppedAnimation(
+                                          primaryContainer),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Text(
+                                  _launchStep == 0 ? '48%' : '100%',
+                                  style: const TextStyle(
+                                    color: primaryContainer,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    const Spacer(),
+                    if (ready)
+                      Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(
+                            width: double.infinity,
+                            child: FilledButton.icon(
+                              onPressed: () => setState(() {
+                                _showWelcome = false;
+                                _signUp = false;
+                                _error = null;
+                              }),
+                              icon: const Icon(Icons.arrow_forward_rounded),
+                              label: const Text('Enter Home'),
+                              style: FilledButton.styleFrom(
+                                backgroundColor: primary,
+                                foregroundColor: Colors.white,
+                                minimumSize: const Size.fromHeight(52),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          const Text(
+                            'North Campus • Verified Student Access',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: Color(0xFF444749),
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      )
+                    else
+                      Text(
+                        _launchStep == 0
+                            ? 'Campus Lost & Found Network'
+                            : 'Verifying campus trust network',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: primaryContainer,
+                          fontSize: 12,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
