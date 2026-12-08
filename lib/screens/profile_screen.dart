@@ -10,7 +10,9 @@ import '../widgets/report_card.dart';
 import '../widgets/urp_card.dart';
 
 class ProfileTab extends StatefulWidget {
-  const ProfileTab({super.key});
+  final ValueChanged<bool>? onGuestAccountAction;
+
+  const ProfileTab({super.key, this.onGuestAccountAction});
 
   @override
   State<ProfileTab> createState() => _ProfileTabState();
@@ -31,7 +33,7 @@ class _ProfileTabState extends State<ProfileTab> {
   @override
   Widget build(BuildContext context) {
     final user = repo.currentUser;
-    if (user == null) return const SizedBox.shrink();
+    if (user == null) return _guestProfile(context);
 
     return StreamBuilder<List<Report>>(
       stream: _stream,
@@ -114,6 +116,58 @@ class _ProfileTabState extends State<ProfileTab> {
           ],
         );
       },
+    );
+  }
+
+  Widget _guestProfile(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 24, 16, 32),
+      children: [
+        Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const CircleAvatar(
+                radius: 28,
+                backgroundColor: AppColors.primaryContainer,
+                child: Icon(Icons.person_outline_rounded,
+                    color: AppColors.darkNavy, size: 28),
+              ),
+              const SizedBox(height: 16),
+              Text('Browsing as Guest',
+                  style: AppText.display(size: 23, weight: FontWeight.w700)),
+              const SizedBox(height: 8),
+              const Text(
+                'Explore sample campus reports. Sign in to post an item or verify a claim.',
+                style: TextStyle(
+                    color: AppColors.slate, fontSize: 14, height: 1.5),
+              ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: () => widget.onGuestAccountAction?.call(false),
+                  child: const Text('Sign In'),
+                ),
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton(
+                  onPressed: () => widget.onGuestAccountAction?.call(true),
+                  child: const Text('Create Account'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 

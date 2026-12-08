@@ -19,10 +19,14 @@ import '../widgets/ownership_claims.dart';
 
 class ReportDetailScreen extends StatefulWidget {
   final String reportId;
+  final bool isGuest;
+  final VoidCallback? onSignIn;
 
   const ReportDetailScreen({
     super.key,
     required this.reportId,
+    this.isGuest = false,
+    this.onSignIn,
   });
 
   @override
@@ -69,7 +73,11 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
             );
           }
 
-          return _DetailBody(report: report);
+          return _DetailBody(
+            report: report,
+            isGuest: widget.isGuest,
+            onSignIn: widget.onSignIn,
+          );
         },
       ),
     );
@@ -78,8 +86,14 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
 
 class _DetailBody extends StatefulWidget {
   final Report report;
+  final bool isGuest;
+  final VoidCallback? onSignIn;
 
-  const _DetailBody({required this.report});
+  const _DetailBody({
+    required this.report,
+    required this.isGuest,
+    required this.onSignIn,
+  });
 
   @override
   State<_DetailBody> createState() => _DetailBodyState();
@@ -487,6 +501,34 @@ class _DetailBodyState extends State<_DetailBody> {
 
           if (report.status == ReportStatus.open)
             _MatchesSection(report: report),
+        ]
+
+        // GUEST ACTION
+        else if (widget.isGuest && report.status != ReportStatus.resolved) ...[
+          _card(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _sectionTitle('Sign in to continue'),
+                const Text(
+                  'Sign in or create an account to claim or manage a report.',
+                  style: TextStyle(
+                    color: AppColors.slate,
+                    fontSize: 14,
+                    height: 1.5,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: widget.onSignIn,
+                    child: const Text('Sign In'),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ]
 
         // VISITOR AREA

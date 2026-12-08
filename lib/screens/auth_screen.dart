@@ -5,9 +5,12 @@ import 'package:flutter/material.dart';
 import '../config.dart';
 import '../services/repository.dart';
 import '../theme.dart';
+import 'home_screen.dart';
 
 class AuthScreen extends StatefulWidget {
-  const AuthScreen({super.key});
+  final Repository? authRepository;
+
+  const AuthScreen({super.key, this.authRepository});
 
   @override
   State<AuthScreen> createState() => _AuthScreenState();
@@ -20,6 +23,8 @@ class _AuthScreenState extends State<AuthScreen> {
   final _password = TextEditingController();
 
   bool _showWelcome = true;
+  bool _guestHome = false;
+  bool _guestSession = false;
   int _launchStep = 0;
   Timer? _launchTimer;
   bool _signUp = false;
@@ -27,6 +32,8 @@ class _AuthScreenState extends State<AuthScreen> {
   bool _busy = false;
   bool _obscurePassword = true;
   String? _error;
+
+  Repository get _authRepository => widget.authRepository ?? repo;
 
   @override
   void initState() {
@@ -55,7 +62,7 @@ class _AuthScreenState extends State<AuthScreen> {
       builder: (ctx) => AlertDialog(
         title: const Text('Reset account access'),
         content: Text(
-          repo.isDemo
+          _authRepository.isDemo
               ? 'Demo mode uses local accounts such as rayhan@demo.test (password: demo1234).'
               : 'Enter your registered campus email when signing in, or contact campus IT / support@foundly.app to reset your password.',
         ),
@@ -77,14 +84,14 @@ class _AuthScreenState extends State<AuthScreen> {
 
     try {
       if (_signUp) {
-        await repo.signUp(
+        await _authRepository.signUp(
           _name.text.trim(),
           _email.text.trim(),
           _password.text,
           role: _role,
         );
       } else {
-        await repo.signIn(
+        await _authRepository.signIn(
           _email.text.trim(),
           _password.text,
         );
@@ -150,7 +157,7 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   Widget _demoNotice() {
-    if (!repo.isDemo) return const SizedBox.shrink();
+    if (!_authRepository.isDemo) return const SizedBox.shrink();
 
     return Container(
       padding: const EdgeInsets.all(15),
@@ -348,6 +355,8 @@ class _AuthScreenState extends State<AuthScreen> {
                             child: FilledButton.icon(
                               onPressed: () => setState(() {
                                 _showWelcome = false;
+                                _guestSession = true;
+                                _guestHome = true;
                                 _signUp = false;
                                 _error = null;
                               }),
@@ -398,6 +407,17 @@ class _AuthScreenState extends State<AuthScreen> {
   @override
   Widget build(BuildContext context) {
     if (_showWelcome) return _welcomeScreen();
+    if (_guestHome) {
+      return HomeScreen(
+        isGuest: true,
+        onSignIn: (createAccount) => setState(() {
+          _guestHome = false;
+          _guestSession = true;
+          _signUp = createAccount;
+          _error = null;
+        }),
+      );
+    }
     return Scaffold(
       backgroundColor: AppColors.offWhite,
       body: Container(
@@ -413,6 +433,15 @@ class _AuthScreenState extends State<AuthScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      if (_guestSession)
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton.icon(
+                            onPressed: () => setState(() => _guestHome = true),
+                            icon: const Icon(Icons.arrow_back_rounded),
+                            label: const Text('Back to Guest Home'),
+                          ),
+                        ),
                       Align(
                         alignment: Alignment.centerLeft,
                         child: Column(

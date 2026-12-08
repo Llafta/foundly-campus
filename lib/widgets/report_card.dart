@@ -1,4 +1,3 @@
-
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -36,11 +35,13 @@ IconData categoryIcon(String c) {
 class ReportCard extends StatelessWidget {
   final Report report;
   final int? matchScore;
+  final VoidCallback? onSignIn;
 
   const ReportCard({
     super.key,
     required this.report,
     this.matchScore,
+    this.onSignIn,
   });
 
   void _open(BuildContext context) {
@@ -48,6 +49,8 @@ class ReportCard extends StatelessWidget {
       MaterialPageRoute(
         builder: (_) => ReportDetailScreen(
           reportId: report.id,
+          isGuest: repo.currentUser == null,
+          onSignIn: onSignIn,
         ),
       ),
     );
@@ -180,7 +183,8 @@ class ReportCard extends StatelessWidget {
                           Image.memory(
                             base64Decode(r.photoThumb),
                             fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => _mediaPlaceholder(lost),
+                            errorBuilder: (_, __, ___) =>
+                                _mediaPlaceholder(lost),
                           )
                         else
                           _mediaPlaceholder(lost),

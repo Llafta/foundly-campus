@@ -10,7 +10,9 @@ import '../widgets/report_card.dart';
 /// "Lost" tab: everything that is currently missing on campus
 /// (LOST reports not yet resolved).
 class LostTab extends StatefulWidget {
-  const LostTab({super.key});
+  final ValueChanged<bool>? onSignIn;
+
+  const LostTab({super.key, this.onSignIn});
 
   @override
   State<LostTab> createState() => _LostTabState();
@@ -142,6 +144,7 @@ class _LostTabState extends State<LostTab> {
                   for (final r in list)
                     ReportCard(
                       report: r,
+                      onSignIn: () => widget.onSignIn?.call(false),
                       matchScore:
                       Matcher.bestScore(r, mineOpen),
                     ),

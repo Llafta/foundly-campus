@@ -76,7 +76,9 @@ class AuthGate extends StatefulWidget {
 }
 
 class _AuthGateState extends State<AuthGate> {
-  late final Stream<AppUser?> _stream = repo.authChanges();
+  late final Repository _authRepository = repo;
+  late final DemoRepository _guestRepository = DemoRepository();
+  late final Stream<AppUser?> _stream = _authRepository.authChanges();
 
   @override
   Widget build(BuildContext context) {
@@ -90,7 +92,13 @@ class _AuthGateState extends State<AuthGate> {
         if (snap.connectionState == ConnectionState.waiting) {
           return const Scaffold(body: LoadingView());
         }
-        return snap.data == null ? const AuthScreen() : const HomeScreen();
+        if (snap.data == null) {
+          if (!identical(repo, _guestRepository)) repo = _guestRepository;
+          return AuthScreen(authRepository: _authRepository);
+        }
+
+        if (!identical(repo, _authRepository)) repo = _authRepository;
+        return const HomeScreen();
       },
     );
   }

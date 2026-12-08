@@ -17,7 +17,10 @@ import 'profile_screen.dart';
 import 'report_form_screen.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  final bool isGuest;
+  final ValueChanged<bool>? onSignIn;
+
+  const HomeScreen({super.key, this.isGuest = false, this.onSignIn});
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -70,10 +73,17 @@ class _HomeScreenState extends State<HomeScreen> {
                   ReportsTab(
                     unread: unread,
                     onOpenAlerts: () => setState(() => _index = 2),
+                    isGuest: widget.isGuest,
+                    onSignIn: widget.onSignIn,
                   ),
-                  const LostTab(),
+                  LostTab(
+                    onSignIn: widget.onSignIn,
+                  ),
                   const NotificationsTab(),
-                  const ProfileTab(),
+                  ProfileTab(
+                    onGuestAccountAction:
+                        widget.isGuest ? widget.onSignIn : null,
+                  ),
                 ],
               ),
               Positioned.fill(
@@ -97,11 +107,16 @@ class _HomeScreenState extends State<HomeScreen> {
             unread: unread,
             onTab: (i) => setState(() => _index = i),
             reportMenuOpen: _reportMenuOpen,
-            onToggleReportMenu: () =>
-                setState(() => _reportMenuOpen = !_reportMenuOpen),
+            onToggleReportMenu: () => widget.isGuest
+                ? widget.onSignIn?.call(false)
+                : setState(() => _reportMenuOpen = !_reportMenuOpen),
             onReport: (type) {
               setState(() => _reportMenuOpen = false);
-              _newReport(type);
+              if (widget.isGuest) {
+                widget.onSignIn?.call(false);
+              } else {
+                _newReport(type);
+              }
             },
           ),
         );
@@ -351,8 +366,16 @@ class _BottomBar extends StatelessWidget {
 class ReportsTab extends StatefulWidget {
   final int unread;
   final VoidCallback onOpenAlerts;
-  const ReportsTab(
-      {super.key, required this.unread, required this.onOpenAlerts});
+  final bool isGuest;
+  final ValueChanged<bool>? onSignIn;
+
+  const ReportsTab({
+    super.key,
+    required this.unread,
+    required this.onOpenAlerts,
+    this.isGuest = false,
+    this.onSignIn,
+  });
 
   @override
   State<ReportsTab> createState() => _ReportsTabState();
@@ -368,9 +391,11 @@ class _ReportsTabState extends State<ReportsTab> {
   void initState() {
     super.initState();
     // GPS: used by the "Nearby" filter and by distances in the report details.
-    LocationService.instance.current().then((_) {
-      if (mounted) setState(() {});
-    });
+    if (!widget.isGuest) {
+      LocationService.instance.current().then((_) {
+        if (mounted) setState(() {});
+      });
+    }
   }
 
   @override
@@ -422,7 +447,7 @@ class _ReportsTabState extends State<ReportsTab> {
   }
 
   Widget _header() {
-    final name = repo.currentUser?.name ?? '?';
+    final name = repo.currentUser?.name ?? 'Guest';
     final landscape =
         MediaQuery.orientationOf(context) == Orientation.landscape;
     final searchField = TextField(
@@ -479,7 +504,7 @@ class _ReportsTabState extends State<ReportsTab> {
           child: landscape
               ? Row(
                   children: [
-                    Image.asset('assets/images/temu_symbol.png',
+                    Image.asset('assets/images/temu_launch_stitch_logo.png',
                         width: 34, height: 34, fit: BoxFit.contain),
                     const SizedBox(width: 6),
                     const Text('TEMU',
@@ -498,8 +523,10 @@ class _ReportsTabState extends State<ReportsTab> {
                           _chip('All', 'ALL'),
                           _chip('Lost', 'LOST'),
                           _chip('Found', 'FOUND'),
-                          _chip('Nearby', 'NEAR'),
-                          _chip('My Reports', 'MINE'),
+                          if (!widget.isGuest) ...[
+                            _chip('Nearby', 'NEAR'),
+                            _chip('My Reports', 'MINE'),
+                          ],
                         ]),
                       ),
                     ),
@@ -508,7 +535,7 @@ class _ReportsTabState extends State<ReportsTab> {
                 )
               : Row(
                   children: [
-                    Image.asset('assets/images/temu_symbol.png',
+                    Image.asset('assets/images/temu_launch_stitch_logo.png',
                         width: 38, height: 38, fit: BoxFit.contain),
                     const SizedBox(width: 7),
                     const Expanded(
@@ -625,8 +652,10 @@ class _ReportsTabState extends State<ReportsTab> {
                           _chip('All', 'ALL'),
                           _chip('Lost', 'LOST'),
                           _chip('Found', 'FOUND'),
-                          _chip('Nearby', 'NEAR'),
-                          _chip('My Reports', 'MINE'),
+                          if (!widget.isGuest) ...[
+                            _chip('Nearby', 'NEAR'),
+                            _chip('My Reports', 'MINE'),
+                          ],
                         ]),
                       ),
                     ),
@@ -739,6 +768,7 @@ class _ReportsTabState extends State<ReportsTab> {
                           ),
                           itemBuilder: (context, index) => ReportCard(
                             report: list[index],
+                            onSignIn: () => widget.onSignIn?.call(false),
                             matchScore:
                                 Matcher.bestScore(list[index], mineOpen),
                           ),
