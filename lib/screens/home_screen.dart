@@ -62,7 +62,7 @@ class _HomeScreenState extends State<HomeScreen> {
         final unread = unreadList.length;
         return Scaffold(
           extendBody: false,
-          appBar: _index == 0 || _index == 2
+          appBar: _index == 0 || _index == 2 || (_index == 3 && widget.isGuest)
               ? null
               : AppBar(title: Text(titles[_index])),
           body: Stack(

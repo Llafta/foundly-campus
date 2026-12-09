@@ -120,56 +120,174 @@ class _ProfileTabState extends State<ProfileTab> {
   }
 
   Widget _guestProfile(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 24, 16, 32),
+      padding: EdgeInsets.zero,
       children: [
         Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppColors.border),
+          color: AppColors.temuNavy,
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 22),
+          child: SafeArea(
+            bottom: false,
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Image.asset('assets/images/TEMU Orbit Emblem Header.png',
+                    width: 112,
+                    height: 34,
+                    fit: BoxFit.contain,
+                    semanticLabel: 'TEMU'),
+                const Spacer(),
+                const Icon(Icons.location_on_outlined,
+                    color: Colors.white70, size: 17),
+                const SizedBox(width: 4),
+                const Text('North Campus',
+                    style: TextStyle(color: Colors.white, fontSize: 12)),
+              ]),
+              const SizedBox(height: 14),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: .12),
+                    borderRadius: BorderRadius.circular(20)),
+                child: const Text('BROWSING AS GUEST',
+                    style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: .7)),
+              ),
+            ]),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            _guestCard(
+                child: Row(children: [
               const CircleAvatar(
-                radius: 28,
-                backgroundColor: AppColors.primaryContainer,
-                child: Icon(Icons.person_outline_rounded,
-                    color: AppColors.darkNavy, size: 28),
-              ),
-              const SizedBox(height: 16),
-              Text('Browsing as Guest',
-                  style: AppText.display(size: 23, weight: FontWeight.w700)),
-              const SizedBox(height: 8),
-              const Text(
-                'Explore sample campus reports. Sign in to post an item or verify a claim.',
-                style: TextStyle(
-                    color: AppColors.slate, fontSize: 14, height: 1.5),
-              ),
-              const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: () => widget.onGuestAccountAction?.call(false),
-                  child: const Text('Sign In'),
-                ),
-              ),
-              const SizedBox(height: 8),
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton(
-                  onPressed: () => widget.onGuestAccountAction?.call(true),
-                  child: const Text('Create Account'),
-                ),
-              ),
-            ],
-          ),
+                  radius: 27,
+                  backgroundColor: Color(0xFFE8F4FF),
+                  child: Icon(Icons.person_rounded,
+                      color: AppColors.temuNavy, size: 28)),
+              const SizedBox(width: 13),
+              Expanded(
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                    Text('Guest User',
+                        style:
+                            AppText.display(size: 19, weight: FontWeight.w700)),
+                    const SizedBox(height: 4),
+                    const Text('Browsing sample campus reports',
+                        style: TextStyle(color: AppColors.slate, fontSize: 12)),
+                  ])),
+              const Icon(Icons.verified_user_outlined,
+                  color: AppColors.temuCyan, size: 22),
+            ])),
+            const SizedBox(height: 12),
+            Row(children: [
+              Expanded(
+                  child: FilledButton(
+                      onPressed: () => widget.onGuestAccountAction?.call(false),
+                      child: const Text('Sign In'))),
+              const SizedBox(width: 10),
+              Expanded(
+                  child: OutlinedButton(
+                      onPressed: () => widget.onGuestAccountAction?.call(true),
+                      child: const Text('Create Account'))),
+            ]),
+            const SizedBox(height: 20),
+            Row(children: [
+              Expanded(child: _guestStat('0', 'Total Reports')),
+              const SizedBox(width: 8),
+              Expanded(child: _guestStat('0', 'Returned')),
+              const SizedBox(width: 8),
+              Expanded(child: _guestStat('0', 'Active Case')),
+            ]),
+            const SizedBox(height: 22),
+            Text('My Reports',
+                style: textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 10),
+            _guestCard(
+                child: const Row(children: [
+              Icon(Icons.inventory_2_outlined,
+                  color: AppColors.temuCyan, size: 26),
+              SizedBox(width: 12),
+              Expanded(
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                    Text('Your reports will appear here',
+                        style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.temuNavy)),
+                    SizedBox(height: 4),
+                    Text('Sign in to create and track reports.',
+                        style: TextStyle(color: AppColors.slate, fontSize: 12)),
+                  ])),
+            ])),
+            const SizedBox(height: 20),
+            Text('Campus Lost & Found Guidelines',
+                style: textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 10),
+            _guestCard(
+                child: const Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                  _GuidelineRow(
+                      icon: Icons.place_outlined,
+                      text: 'Meet in a public campus place.'),
+                  SizedBox(height: 12),
+                  _GuidelineRow(
+                      icon: Icons.fact_check_outlined,
+                      text: 'Ask for details only the owner knows.'),
+                  SizedBox(height: 12),
+                  _GuidelineRow(
+                      icon: Icons.lock_outline,
+                      text: 'Never post serial or ID numbers publicly.'),
+                ])),
+            const SizedBox(height: 18),
+            OutlinedButton.icon(
+                onPressed: _contactSupport,
+                icon: const Icon(Icons.support_agent_rounded),
+                label: const Text('Contact Campus Support Desk')),
+          ]),
         ),
       ],
     );
   }
+
+  Widget _guestCard({required Widget child}) => Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.temuBorder),
+            boxShadow: const [
+              BoxShadow(
+                  color: Color(0x0A0B2545),
+                  blurRadius: 12,
+                  offset: Offset(0, 3))
+            ]),
+        child: child,
+      );
+
+  Widget _guestStat(String value, String label) => _guestCard(
+          child: Column(children: [
+        Text(value,
+            style: AppText.display(
+                size: 21, weight: FontWeight.w800, color: AppColors.temuNavy)),
+        const SizedBox(height: 3),
+        Text(label,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+                color: AppColors.slate, fontSize: 10, height: 1.2)),
+      ]));
 
   Widget _accountHeader(String name, String email) => Container(
         padding: const EdgeInsets.all(16),
@@ -256,4 +374,21 @@ class _ProfileTabState extends State<ProfileTab> {
           ]),
         ),
       );
+}
+
+class _GuidelineRow extends StatelessWidget {
+  final IconData icon;
+  final String text;
+  const _GuidelineRow({required this.icon, required this.text});
+
+  @override
+  Widget build(BuildContext context) =>
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(icon, color: AppColors.temuCyan, size: 19),
+        const SizedBox(width: 10),
+        Expanded(
+            child: Text(text,
+                style: const TextStyle(
+                    color: AppColors.temuNavy, fontSize: 13, height: 1.4))),
+      ]);
 }

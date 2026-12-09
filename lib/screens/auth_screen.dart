@@ -122,7 +122,7 @@ class _AuthScreenState extends State<AuthScreen> {
       ),
       suffixIcon: suffixIcon,
       filled: true,
-      fillColor: AppColors.canvas,
+      fillColor: Colors.white,
       contentPadding: const EdgeInsets.symmetric(
         horizontal: 16,
         vertical: 17,
@@ -138,7 +138,7 @@ class _AuthScreenState extends State<AuthScreen> {
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
         borderSide: const BorderSide(
-          color: AppColors.navy,
+          color: AppColors.temuCyan,
           width: 1.6,
         ),
       ),
@@ -425,7 +425,7 @@ class _AuthScreenState extends State<AuthScreen> {
         child: SafeArea(
           child: Center(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 24, 20, 28),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 440),
                 child: Form(
@@ -433,73 +433,65 @@ class _AuthScreenState extends State<AuthScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (_guestSession)
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: TextButton.icon(
-                            onPressed: () => setState(() => _guestHome = true),
-                            icon: const Icon(Icons.arrow_back_rounded),
-                            label: const Text('Back to Guest Home'),
-                          ),
+                      Container(
+                        padding: const EdgeInsets.fromLTRB(16, 10, 16, 22),
+                        decoration: const BoxDecoration(
+                          color: AppColors.temuNavy,
+                          borderRadius: BorderRadius.all(Radius.circular(22)),
                         ),
-                      Align(
-                        alignment: Alignment.centerLeft,
                         child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Find your things.',
-                              style: AppText.display(
-                                  size: 30, weight: FontWeight.w700),
-                            ),
-                            Text(
-                              "Let's reunite them!",
-                              style: AppText.display(
-                                size: 30,
-                                weight: FontWeight.w700,
-                                color: AppColors.darkNavy,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            const Text(
-                              "The campus lost-and-found that turns 'oh no' into 'there it is!'",
-                              style: TextStyle(
-                                  color: AppColors.onSurfaceVariant,
-                                  fontSize: 14),
-                            ),
-                          ],
-                        ),
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(children: [
+                                IconButton(
+                                  tooltip: _guestSession
+                                      ? 'Back to Guest Home'
+                                      : 'Back',
+                                  onPressed: _guestSession
+                                      ? () => setState(() => _guestHome = true)
+                                      : null,
+                                  icon: const Icon(Icons.arrow_back_rounded,
+                                      color: Colors.white),
+                                ),
+                                const Spacer(),
+                                const Icon(Icons.location_on_outlined,
+                                    color: Colors.white70, size: 17),
+                                const SizedBox(width: 4),
+                                const Text('North Campus',
+                                    style: TextStyle(
+                                        color: Colors.white, fontSize: 12)),
+                              ]),
+                              Center(
+                                  child: Image.asset(
+                                'assets/images/TEMU Login Header.png',
+                                height: 126,
+                                fit: BoxFit.contain,
+                                semanticLabel: 'TEMU campus lost and found',
+                              )),
+                              const SizedBox(height: 4),
+                              Text(_signUp ? 'Create Account' : 'Welcome Back',
+                                  style: AppText.display(
+                                      size: 24,
+                                      weight: FontWeight.w700,
+                                      color: Colors.white)),
+                              const SizedBox(height: 4),
+                              Text(
+                                  _signUp
+                                      ? 'Join your campus community.'
+                                      : 'Sign in to continue to TEMU.',
+                                  style: const TextStyle(
+                                      color: Colors.white70, fontSize: 13)),
+                            ]),
                       ),
-                      const SizedBox(height: 12),
-                      SizedBox(
-                        height: 168,
-                        child: Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            Container(
-                              width: 186,
-                              height: 144,
-                              decoration: BoxDecoration(
-                                color: AppColors.cyanTint,
-                                borderRadius: BorderRadius.circular(90),
-                              ),
-                            ),
-                            Image.asset(
-                              'assets/mascot/Penguin2_001_r1_c1.png',
-                              height: 160,
-                              fit: BoxFit.contain,
-                            ),
-                          ],
-                        ),
-                      ),
+                      const SizedBox(height: 14),
 
                       // AUTH CARD
                       Container(
-                        padding: const EdgeInsets.all(22),
+                        padding: const EdgeInsets.all(18),
                         decoration: BoxDecoration(
                           color: AppColors.surfaceContainerLow
                               .withValues(alpha: 0.94),
-                          borderRadius: BorderRadius.circular(24),
+                          borderRadius: BorderRadius.circular(20),
                           border: Border.all(
                             color:
                                 AppColors.outlineVariant.withValues(alpha: 0.4),
@@ -510,11 +502,10 @@ class _AuthScreenState extends State<AuthScreen> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             Text(
-                              _signUp ? 'Create account' : 'Login Here',
+                              _signUp ? 'Create your account' : 'Sign In',
                               style: AppText.display(
                                   size: 24, weight: FontWeight.w700),
                             ),
-
                             if (_signUp) ...[
                               const SizedBox(height: 6),
                               const Text(
@@ -525,51 +516,15 @@ class _AuthScreenState extends State<AuthScreen> {
                                     height: 1.5),
                               ),
                             ],
-
                             const SizedBox(height: 24),
-
-                            // LOGIN / REGISTER SELECTOR
-                            Container(
-                              padding: const EdgeInsets.all(4),
-                              decoration: BoxDecoration(
-                                color: AppColors.canvas,
-                                borderRadius: BorderRadius.circular(15),
-                              ),
-                              child: Row(
-                                children: [
-                                  _tabButton(
-                                    label: 'Sign in',
-                                    selected: !_signUp,
-                                    onTap: () {
-                                      setState(() {
-                                        _signUp = false;
-                                        _error = null;
-                                      });
-                                    },
-                                  ),
-                                  _tabButton(
-                                    label: 'Create account',
-                                    selected: _signUp,
-                                    onTap: () {
-                                      setState(() {
-                                        _signUp = true;
-                                        _error = null;
-                                      });
-                                    },
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            const SizedBox(height: 22),
-
+                            const SizedBox(height: 10),
                             if (_signUp) ...[
                               TextFormField(
                                 controller: _name,
                                 textCapitalization: TextCapitalization.words,
                                 textInputAction: TextInputAction.next,
                                 decoration: _inputDecoration(
-                                  label: 'Display name',
+                                  label: 'Full Name',
                                   icon: Icons.person_outline,
                                 ),
                                 validator: (v) =>
@@ -579,43 +534,44 @@ class _AuthScreenState extends State<AuthScreen> {
                               ),
                               const SizedBox(height: 15),
                             ],
-
                             if (_signUp) ...[
                               const SizedBox(height: 15),
                               Text('Account type',
                                   style: TextStyle(
                                       color: AppColors.slate,
                                       fontWeight: FontWeight.w600)),
-                              RadioGroup<String>(
-                                groupValue: _role,
-                                onChanged: (value) {
-                                  if (!_busy && value != null) {
-                                    setState(() => _role = value);
-                                  }
-                                },
-                                child: const Column(
-                                  children: [
-                                    RadioListTile<String>(
-                                      contentPadding: EdgeInsets.zero,
-                                      title: Text('Student'),
-                                      value: 'Student',
-                                    ),
-                                    RadioListTile<String>(
-                                      contentPadding: EdgeInsets.zero,
-                                      title: Text('Staff'),
-                                      value: 'Staff',
-                                    ),
-                                  ],
+                              Material(
+                                color: Colors.transparent,
+                                child: RadioGroup<String>(
+                                  groupValue: _role,
+                                  onChanged: (value) {
+                                    if (!_busy && value != null) {
+                                      setState(() => _role = value);
+                                    }
+                                  },
+                                  child: const Column(
+                                    children: [
+                                      RadioListTile<String>(
+                                        contentPadding: EdgeInsets.zero,
+                                        title: Text('Student'),
+                                        value: 'Student',
+                                      ),
+                                      RadioListTile<String>(
+                                        contentPadding: EdgeInsets.zero,
+                                        title: Text('Staff'),
+                                        value: 'Staff',
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ],
-
                             TextFormField(
                               controller: _email,
                               keyboardType: TextInputType.emailAddress,
                               textInputAction: TextInputAction.next,
                               decoration: _inputDecoration(
-                                label: 'Email address',
+                                label: 'Campus Email',
                                 icon: Icons.email_outlined,
                               ),
                               validator: (v) => (v == null ||
@@ -624,9 +580,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                   ? 'Enter a valid email'
                                   : null,
                             ),
-
                             const SizedBox(height: 15),
-
                             TextFormField(
                               controller: _password,
                               obscureText: _obscurePassword,
@@ -653,7 +607,6 @@ class _AuthScreenState extends State<AuthScreen> {
                                   ? 'At least 6 characters'
                                   : null,
                             ),
-
                             if (!_signUp) ...[
                               const SizedBox(height: 6),
                               Align(
@@ -661,7 +614,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                 child: TextButton(
                                   onPressed: _busy ? null : _showForgotDialog,
                                   child: const Text(
-                                    'Forgot Details?',
+                                    'Forgot Password?',
                                     style: TextStyle(
                                         fontSize: 13,
                                         fontWeight: FontWeight.w600),
@@ -669,7 +622,6 @@ class _AuthScreenState extends State<AuthScreen> {
                                 ),
                               ),
                             ],
-
                             if (_error != null) ...[
                               const SizedBox(height: 15),
                               Container(
@@ -687,18 +639,15 @@ class _AuthScreenState extends State<AuthScreen> {
                                 ),
                               ),
                             ],
-
-                            const SizedBox(height: 22),
-
+                            const SizedBox(height: 18),
                             SizedBox(
                               height: 54,
                               child: FilledButton(
                                 onPressed: _busy ? null : _submit,
                                 style: FilledButton.styleFrom(
-                                  backgroundColor: const Color(0xFF0096FF),
+                                  backgroundColor: AppColors.temuCyan,
                                   disabledBackgroundColor:
-                                      const Color(0xFF0096FF)
-                                          .withValues(alpha: 0.5),
+                                      AppColors.temuCyan.withValues(alpha: 0.5),
                                   shape: const StadiumBorder(),
                                 ),
                                 child: _busy
@@ -728,6 +677,33 @@ class _AuthScreenState extends State<AuthScreen> {
 
                       const SizedBox(height: 18),
 
+                      Center(
+                        child: Wrap(
+                            alignment: WrapAlignment.center,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Text(
+                                  _signUp
+                                      ? 'Already have an account? '
+                                      : 'New to TEMU? ',
+                                  style: const TextStyle(
+                                      color: AppColors.slate, fontSize: 13)),
+                              TextButton(
+                                onPressed: _busy
+                                    ? null
+                                    : () => setState(() {
+                                          _signUp = !_signUp;
+                                          _error = null;
+                                          _formKey.currentState?.reset();
+                                        }),
+                                child: Text(
+                                    _signUp ? 'Sign In' : 'Create Account'),
+                              ),
+                            ]),
+                      ),
+
+                      const SizedBox(height: 8),
+
                       _demoNotice(),
 
                       const SizedBox(height: 22),
@@ -746,35 +722,6 @@ class _AuthScreenState extends State<AuthScreen> {
                   ),
                 ),
               ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _tabButton({
-    required String label,
-    required bool selected,
-    required VoidCallback onTap,
-  }) {
-    return Expanded(
-      child: GestureDetector(
-        onTap: _busy ? null : onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          padding: const EdgeInsets.symmetric(vertical: 13),
-          decoration: BoxDecoration(
-            color: selected ? AppColors.navy : Colors.transparent,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Text(
-            label,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: selected ? Colors.white : AppColors.slate,
-              fontSize: 13,
-              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
             ),
           ),
         ),

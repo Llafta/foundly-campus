@@ -3,6 +3,11 @@ import 'package:google_fonts/google_fonts.dart';
 
 /// Design tokens from the TEMU campus noticeboard design system.
 class AppColors {
+  // Shared TEMU Profile and Authentication palette.
+  static const temuNavy = Color(0xFF0B2545);
+  static const temuCyan = Color(0xFF0096FF);
+  static const temuGold = Color(0xFFEAB308);
+  static const temuBorder = Color(0xFFE2E8F0);
   // Campus navy, amber for attention, and teal for found/success states.
   static const darkNavy = Color(0xFF1E3A8A);
   static const cyan = Color(0xFF2563EB);
