@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../config.dart';
+import '../l10n.dart';
 import '../models/report.dart';
 import '../services/matching.dart';
 import '../theme.dart';
@@ -33,9 +34,7 @@ class _LostTabState extends State<LostTab> {
         }
 
         if (!snap.hasData) {
-          return const LoadingView(
-            message: 'Loading...',
-          );
+          return const LoadingView();
         }
 
         final uid = repo.currentUser?.uid ?? '';
@@ -60,105 +59,74 @@ class _LostTabState extends State<LostTab> {
 
         return CustomScrollView(
           slivers: [
+            // Simple section header — no decorative card
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: AppColors.border),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 44,
-                        height: 44,
-                        decoration: const BoxDecoration(
-                          color: AppColors.lostBg,
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(Icons.search_rounded,
-                            color: AppColors.lostFg),
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        AppStrings.of(context).lostItems,
+                        style: Theme.of(context)
+                            .textTheme
+                            .titleLarge
+                            ?.copyWith(fontWeight: FontWeight.w800),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Lost items on campus',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleMedium
-                                  ?.copyWith(fontWeight: FontWeight.w800),
+                    ),
+                    if (list.isNotEmpty)
+                      Text(
+                        '${list.length}',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: AppColors.slate,
+                              fontWeight: FontWeight.w600,
                             ),
-                            const SizedBox(height: 3),
-                            Text(
-                              'Browse active reports and check suggested matches for your reports.',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodySmall
-                                  ?.copyWith(
-                                      color: AppColors.slate, height: 1.35),
-                            ),
-                          ],
-                        ),
                       ),
-                    ],
-                  ),
+                  ],
                 ),
               ),
             ),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                child: Text(
+                  AppStrings.of(context).activeReports,
+                  style: Theme.of(context)
+                      .textTheme
+                      .bodySmall
+                      ?.copyWith(color: AppColors.slate),
+                ),
+              ),
+            ),
+
             if (list.isEmpty)
-              const SliverFillRemaining(
+              SliverFillRemaining(
                 hasScrollBody: false,
                 child: EmptyView(
-                  icon: Icons.sentiment_satisfied_alt,
-                  message: 'No active lost item reports right now.',
+                  icon: Icons.search_off_rounded,
+                  message: AppStrings.of(context).noReportsFound,
                 ),
               )
-            else ...[
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 2, 18, 10),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: AppColors.lostBg,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        '${list.length} active ${list.length == 1 ? 'report' : 'reports'}',
-                        style: const TextStyle(
-                          color: AppColors.lostFg,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
+            else
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+                sliver: SliverList(
+                  delegate: SliverChildBuilderDelegate(
+                    (context, index) {
+                      final report = list[index];
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: ReportCard(
+                          report: report,
+                          onSignIn: () => widget.onSignIn?.call(false),
+                          matchScore: Matcher.bestScore(report, mineOpen),
                         ),
-                      ),
-                    ),
+                      );
+                    },
+                    childCount: list.length,
                   ),
                 ),
               ),
-              SliverList(
-                delegate: SliverChildBuilderDelegate(
-                  (context, index) {
-                    final report = list[index];
-                    return ReportCard(
-                      report: report,
-                      onSignIn: () => widget.onSignIn?.call(false),
-                      matchScore: Matcher.bestScore(report, mineOpen),
-                    );
-                  },
-                  childCount: list.length,
-                ),
-              ),
-              const SliverToBoxAdapter(child: SizedBox(height: 24)),
-            ],
           ],
         );
       },

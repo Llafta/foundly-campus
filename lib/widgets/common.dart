@@ -9,11 +9,14 @@ class LoadingView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Center(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const CircularProgressIndicator(),
-          const SizedBox(height: 12),
-          Text(message),
-        ]),
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const CircularProgressIndicator(),
+            const SizedBox(height: 12),
+            Text(message, style: Theme.of(context).textTheme.bodyMedium),
+          ]),
+        ),
       );
 }
 
@@ -27,9 +30,13 @@ class EmptyView extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(32),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icon, size: 56, color: Theme.of(context).colorScheme.outline),
+            Icon(icon, size: 48, color: Theme.of(context).colorScheme.outline),
             const SizedBox(height: 12),
-            Text(message, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyLarge),
+            Text(message,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: AppColors.slate,
+                    )),
           ]),
         ),
       );
@@ -44,9 +51,12 @@ class ErrorView extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(32),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(Icons.error_outline, size: 56, color: Theme.of(context).colorScheme.error),
+            Icon(Icons.error_outline,
+                size: 48, color: Theme.of(context).colorScheme.error),
             const SizedBox(height: 12),
-            Text(message, textAlign: TextAlign.center),
+            Text(message,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyMedium),
           ]),
         ),
       );
@@ -68,10 +78,16 @@ class _Pill extends StatelessWidget {
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           if (dot) ...[
-            Container(width: 6, height: 6, decoration: BoxDecoration(color: fg, shape: BoxShape.circle)),
+            Container(
+                width: 6,
+                height: 6,
+                decoration:
+                    BoxDecoration(color: fg, shape: BoxShape.circle)),
             const SizedBox(width: 5),
           ],
-          Text(text, style: TextStyle(color: fg, fontWeight: FontWeight.w700, fontSize: 11)),
+          Text(text,
+              style: TextStyle(
+                  color: fg, fontWeight: FontWeight.w700, fontSize: 11)),
         ]),
       );
 }
@@ -82,8 +98,12 @@ class TypeBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => type == ReportType.lost
-      ? const _Pill('LOST', AppColors.lostBg, AppColors.lostFg, AppColors.lostBorder, dot: true)
-      : const _Pill('FOUND', AppColors.foundBg, AppColors.foundFg, AppColors.foundBorder, dot: true);
+      ? const _Pill('LOST', AppColors.lostBg, AppColors.lostFg,
+          AppColors.lostBorder,
+          dot: true)
+      : const _Pill('FOUND', AppColors.foundBg, AppColors.foundFg,
+          AppColors.foundBorder,
+          dot: true);
 }
 
 class StatusChip extends StatelessWidget {
@@ -94,11 +114,14 @@ class StatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     switch (status) {
       case ReportStatus.matched:
-        return const _Pill('MATCHED', AppColors.matchedBg, AppColors.matchedFg, AppColors.matchedBorder);
+        return const _Pill('MATCHED', AppColors.matchedBg, AppColors.matchedFg,
+            AppColors.matchedBorder);
       case ReportStatus.resolved:
-        return const _Pill('RESOLVED', AppColors.resolvedBg, AppColors.resolvedFg, AppColors.resolvedBorder);
+        return const _Pill('RESOLVED', AppColors.resolvedBg,
+            AppColors.resolvedFg, AppColors.resolvedBorder);
       default:
-        return const _Pill('OPEN', AppColors.openBg, AppColors.openFg, AppColors.openBorder);
+        return const _Pill(
+            'OPEN', AppColors.openBg, AppColors.openFg, AppColors.openBorder);
     }
   }
 }

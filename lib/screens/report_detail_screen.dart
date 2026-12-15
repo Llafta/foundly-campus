@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 
 import '../config.dart';
+import '../l10n.dart';
 import '../models/report.dart';
 import '../services/local_si.dart';
 import '../services/location_service.dart';
@@ -39,7 +40,7 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
       backgroundColor: AppColors.offWhite,
       appBar: AppBar(
         title: Text(
-          'Report details',
+          AppStrings.of(context).reportDetail,
           style: AppText.display(size: 20, weight: FontWeight.w700),
         ),
         backgroundColor: AppColors.offWhite,
@@ -312,31 +313,31 @@ class _DetailBodyState extends State<_DetailBody> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _sectionTitle('Item information'),
+              _sectionTitle(AppStrings.of(context).itemInfo),
               _infoCard(
                 icon: Icons.category_outlined,
-                label: 'Category',
+                label: AppStrings.of(context).category,
                 value: report.category,
               ),
               _infoCard(
                 icon: Icons.place_outlined,
-                label: 'Campus location',
+                label: AppStrings.of(context).location,
                 value: report.location,
               ),
               _infoCard(
                 icon: Icons.schedule_rounded,
-                label: report.isLost ? 'Lost at' : 'Found at',
+                label: report.isLost ? (AppStrings.of(context).lost == 'Lost' ? 'Lost at' : 'Hilang pada') : (AppStrings.of(context).found == 'Found' ? 'Found at' : 'Ditemukan pada'),
                 value: fmtDateTime(report.eventTime),
               ),
               _infoCard(
                 icon: Icons.person_outline,
-                label: 'Posted by',
+                label: AppStrings.of(context).lost == 'Lost' ? 'Posted by' : 'Diposting oleh',
                 value: '${report.ownerName} · ${timeAgo(report.createdAt)}',
               ),
               if (report.handoverNote.isNotEmpty)
                 _infoCard(
                   icon: Icons.inventory_2_outlined,
-                  label: 'Handover note',
+                  label: AppStrings.of(context).handoverNote,
                   value: report.handoverNote,
                 ),
             ],

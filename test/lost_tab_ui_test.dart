@@ -35,8 +35,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(CustomScrollView), findsOneWidget);
-    expect(find.text('Lost items on campus'), findsOneWidget);
-    expect(find.text('1 active report'), findsOneWidget);
+    expect(find.text('Lost items'), findsAtLeastNWidgets(1));
     final lostScrollable = find.descendant(
       of: find.byType(CustomScrollView),
       matching: find.byType(Scrollable),

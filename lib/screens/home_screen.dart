@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../config.dart';
+import '../l10n.dart';
 import '../models/app_notification.dart';
 import '../models/report.dart';
 import '../services/location_service.dart';
@@ -254,8 +255,8 @@ class _BottomBar extends StatelessWidget {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   _reportChoice(
-                                    label: 'Report Lost',
-                                    subtitle: 'Find missing item',
+                                    label: AppStrings.of(context).reportLost,
+                                    subtitle: AppStrings.of(context).lost == 'Lost' ? 'Find missing item' : 'Cari barang hilang',
                                     icon: Icons.search_rounded,
                                     color: const Color(0xFFBE123C),
                                     iconColor: Colors.white,
@@ -263,8 +264,8 @@ class _BottomBar extends StatelessWidget {
                                   ),
                                   const SizedBox(width: 48),
                                   _reportChoice(
-                                    label: 'Report Found',
-                                    subtitle: 'Return an item',
+                                    label: AppStrings.of(context).reportFound,
+                                    subtitle: AppStrings.of(context).lost == 'Lost' ? 'Return an item' : 'Kembalikan barang',
                                     icon: Icons.inventory_2_outlined,
                                     color: const Color(0xFF0F766E),
                                     iconColor: Colors.white,
@@ -294,8 +295,8 @@ class _BottomBar extends StatelessWidget {
                 child: SizedBox(
                   height: navHeight,
                   child: Row(children: [
-                    _item(Icons.home_outlined, Icons.home, 'Home', 0),
-                    _item(Icons.search, Icons.search, 'Lost', 1),
+                _item(Icons.home_outlined, Icons.home, 'Home', 0),
+                    _item(Icons.search, Icons.search, AppStrings.of(context).lost, 1),
                     Expanded(
                       child: InkWell(
                         onTap: onToggleReportMenu,
@@ -332,9 +333,9 @@ class _BottomBar extends StatelessWidget {
                       ),
                     ),
                     _item(Icons.notifications_outlined, Icons.notifications,
-                        'Alerts', 2,
+                        AppStrings.of(context).notifications, 2,
                         badge: unread),
-                    _item(Icons.person_outline, Icons.person, 'Profile', 3),
+                    _item(Icons.person_outline, Icons.person, AppStrings.of(context).profile, 3),
                   ]),
                 ),
               ),
@@ -503,7 +504,7 @@ class _ReportsTabState extends State<ReportsTab> {
       child: SafeArea(
         bottom: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
           child: Row(
             children: [
               Image.asset('assets/images/temu_launch_stitch_logo.png',
@@ -627,12 +628,12 @@ class _ReportsTabState extends State<ReportsTab> {
             child: ListView(
               scrollDirection: Axis.horizontal,
               children: [
-                _chip('All', 'ALL'),
-                _chip('Lost', 'LOST'),
-                _chip('Found', 'FOUND'),
+                _chip(AppStrings.of(context).all, 'ALL'),
+                _chip(AppStrings.of(context).lost, 'LOST'),
+                _chip(AppStrings.of(context).found, 'FOUND'),
                 if (!widget.isGuest) ...[
-                  _chip('Nearby', 'NEAR'),
-                  _chip('My reports', 'MINE'),
+                  _chip(AppStrings.of(context).nearby, 'NEAR'),
+                  _chip(AppStrings.of(context).lost == 'Lost' ? 'My reports' : 'Laporan saya', 'MINE'),
                 ],
               ],
             ),
@@ -653,7 +654,7 @@ class _ReportsTabState extends State<ReportsTab> {
             : 'Report a lost or found item to start the campus feed.';
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(28, 48, 28, 64),
+      padding: const EdgeInsets.fromLTRB(24, 32, 24, 48),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -702,7 +703,7 @@ class _ReportsTabState extends State<ReportsTab> {
             children: [
               for (final report in reports)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                   child: ReportCard(
                     report: report,
                     onSignIn: () => widget.onSignIn?.call(false),
@@ -713,7 +714,7 @@ class _ReportsTabState extends State<ReportsTab> {
           );
         }
         return GridView.builder(
-          padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           itemCount: reports.length,

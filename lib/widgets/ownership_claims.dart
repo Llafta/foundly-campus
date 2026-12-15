@@ -5,7 +5,9 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../models/app_notification.dart';
 import '../models/report.dart';
 import '../config.dart';
+import '../services/answer_matcher.dart';
 import '../services/repository.dart';
+import '../theme.dart';
 import 'handover.dart';
 
 class OwnershipClaimsSection extends StatelessWidget {
@@ -141,43 +143,79 @@ class _ClaimTileState extends State<_ClaimTile> {
           if (widget.owner && status == ClaimStatus.submitted)
             FutureBuilder<List<String>>(
               future: repo.getVerificationAnswers(widget.report.id),
-              builder: (context, answers) => Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    FutureBuilder<List<String>>(
-                      future: repo.getVerificationQuestions(widget.report.id),
-                      builder: (context, questions) => Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          for (var i = 0; i < c.answers.length; i++)
-                            Text(
-                                '${questions.data != null && questions.data!.length > i ? questions.data![i] : 'Question ${i + 1}'}\nClaimant: ${c.answers[i]}${answers.hasData && answers.data!.length > i && answers.data![i].trim().toLowerCase() == c.answers[i].trim().toLowerCase() ? '  ✓' : ''}'),
-                        ],
+              builder: (context, answers) {
+                final ownerAnswers = answers.data ?? [];
+                final eval = ownerAnswers.length == c.answers.length
+                    ? AnswerMatcher.evaluateAll(ownerAnswers, c.answers)
+                    : null;
+
+                return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      FutureBuilder<List<String>>(
+                        future: repo.getVerificationQuestions(widget.report.id),
+                        builder: (context, questions) => Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            for (var i = 0; i < c.answers.length; i++) ...[
+                              Text(
+                                questions.data != null &&
+                                        questions.data!.length > i
+                                    ? questions.data![i]
+                                    : 'Question ${i + 1}',
+                                style: const TextStyle(
+                                    fontSize: 12, color: AppColors.slate),
+                              ),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      c.answers[i],
+                                      style: const TextStyle(
+                                          fontWeight: FontWeight.w600),
+                                    ),
+                                  ),
+                                  if (eval != null && i < eval.results.length)
+                                    _MatchBadge(eval.results[i]),
+                                ],
+                              ),
+                              if (eval != null && i < eval.results.length)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 2),
+                                  child: Text(
+                                    eval.results[i].reason,
+                                    style: const TextStyle(
+                                        fontSize: 11, color: AppColors.slate),
+                                  ),
+                                ),
+                              const SizedBox(height: 8),
+                            ],
+                          ],
+                        ),
                       ),
-                    ),
-                    if (answers.hasData && answers.data!.length == 3)
-                      Wrap(spacing: 8, children: [
-                        TextButton(
-                            onPressed: busy ? null : () => review(false, 0),
-                            child: const Text('Reject')),
-                        FilledButton(
-                            onPressed: busy
-                                ? null
-                                : () => review(
-                                    true,
-                                    List.generate(
-                                        3,
-                                        (i) => answers.data![i]
-                                                    .trim()
-                                                    .toLowerCase() ==
-                                                c.answers[i]
-                                                    .trim()
-                                                    .toLowerCase()
-                                            ? 1
-                                            : 0).fold(0, (a, b) => a + b)),
-                            child: const Text('Verify claim')),
-                      ]),
-                  ]),
+                      if (answers.hasData && answers.data!.length == 3)
+                        Wrap(spacing: 8, children: [
+                          TextButton(
+                              onPressed: busy ? null : () => review(false, 0),
+                              child: const Text('Reject')),
+                          FilledButton(
+                              onPressed: (busy ||
+                                      (eval != null && !eval.mayProceed))
+                                  ? null
+                                  : () => review(true, eval?.score ?? 0),
+                              child: const Text('Verify claim')),
+                        ]),
+                      if (eval != null && !eval.mayProceed && !answers.hasError)
+                        const Padding(
+                          padding: EdgeInsets.only(top: 4),
+                          child: Text(
+                            'Fewer than 2 answers match. Review carefully before accepting.',
+                            style: TextStyle(
+                                fontSize: 11, color: AppColors.amber),
+                          ),
+                        ),
+                    ]);
+              },
             ),
           if (status == ClaimStatus.verified && widget.owner)
             OutlinedButton.icon(
@@ -201,6 +239,47 @@ class _ClaimTileState extends State<_ClaimTile> {
             Text(error!,
                 style: TextStyle(color: Theme.of(context).colorScheme.error)),
         ]));
+  }
+}
+
+/// Compact visual indicator for one answer's match level.
+class _MatchBadge extends StatelessWidget {
+  final AnswerMatchResult result;
+  const _MatchBadge(this.result);
+
+  @override
+  Widget build(BuildContext context) {
+    final (icon, color, tooltip) = switch (result.level) {
+      AnswerMatchLevel.exact => (
+          Icons.check_circle_rounded,
+          AppColors.secondary,
+          'Exact match'
+        ),
+      AnswerMatchLevel.normalized => (
+          Icons.check_circle_outline_rounded,
+          AppColors.secondary,
+          'Equivalent phrasing'
+        ),
+      AnswerMatchLevel.possible => (
+          Icons.help_outline_rounded,
+          AppColors.temuCyan,
+          'Possible match — review'
+        ),
+      AnswerMatchLevel.uncertain => (
+          Icons.warning_amber_rounded,
+          AppColors.amber,
+          'Uncertain — clarify with claimant'
+        ),
+      AnswerMatchLevel.mismatch => (
+          Icons.cancel_outlined,
+          Colors.redAccent,
+          'Does not match'
+        ),
+    };
+    return Tooltip(
+      message: tooltip,
+      child: Icon(icon, size: 17, color: color),
+    );
   }
 }
 

@@ -62,7 +62,7 @@ class ReportCard extends StatelessWidget {
       alignment: Alignment.center,
       child: Icon(
         categoryIcon(report.category),
-        size: 40,
+        size: 36,
         color: lost ? AppColors.lostFg : AppColors.foundFg,
       ),
     );
@@ -75,37 +75,14 @@ class ReportCard extends StatelessWidget {
     final lost = r.isLost;
     final theme = Theme.of(context);
 
-    final action = OutlinedButton(
-      onPressed: () => _open(context),
-      style: OutlinedButton.styleFrom(
-        foregroundColor: AppColors.navy,
-        minimumSize: const Size(double.infinity, 36),
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        side: const BorderSide(color: AppColors.border),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
-      ),
-      child: Text(
-        isMine ? 'Manage' : 'View',
-        style: const TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-    );
-
     return Container(
-      margin: const EdgeInsets.symmetric(
-        horizontal: 2,
-        vertical: 3,
-      ),
+      margin: const EdgeInsets.symmetric(horizontal: 0, vertical: 4),
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: AppColors.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: AppColors.outlineVariant.withValues(alpha: 0.4),
+          color: AppColors.outlineVariant.withValues(alpha: 0.5),
           width: 1,
         ),
         boxShadow: AppColors.cardShadow,
@@ -120,16 +97,14 @@ class ReportCard extends StatelessWidget {
               child: Container(
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 11,
+                  horizontal: 12,
+                  vertical: 9,
                 ),
                 decoration: BoxDecoration(
                   color: AppColors.openBg,
                   border: Border(
                     bottom: BorderSide(
-                      color: AppColors.border.withValues(
-                        alpha: 0.7,
-                      ),
+                      color: AppColors.border.withValues(alpha: 0.7),
                     ),
                   ),
                 ),
@@ -138,26 +113,15 @@ class ReportCard extends StatelessWidget {
                     const Icon(
                       Icons.link_rounded,
                       color: AppColors.navy,
-                      size: 19,
+                      size: 16,
                     ),
-                    const SizedBox(width: 9),
-                    Expanded(
-                      child: Text(
-                        'Possible match • $matchScore%',
-                        style: const TextStyle(
-                          color: AppColors.navy,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    const Text(
-                      'View',
-                      style: TextStyle(
+                    const SizedBox(width: 6),
+                    Text(
+                      'Possible match · $matchScore%',
+                      style: const TextStyle(
                         color: AppColors.navy,
-                        fontSize: 12,
+                        fontSize: 11,
                         fontWeight: FontWeight.w700,
-                        decoration: TextDecoration.underline,
                       ),
                     ),
                   ],
@@ -167,15 +131,15 @@ class ReportCard extends StatelessWidget {
 
           // REPORT INFORMATION
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(10),
                   child: SizedBox(
                     width: double.infinity,
-                    height: 110,
+                    height: 100,
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
@@ -189,11 +153,11 @@ class ReportCard extends StatelessWidget {
                         else
                           _mediaPlaceholder(lost),
                         Positioned(
-                          top: 7,
-                          left: 7,
-                          right: 7,
+                          top: 6,
+                          left: 6,
+                          right: 6,
                           child: Wrap(
-                            spacing: 5,
+                            spacing: 4,
                             runSpacing: 4,
                             children: [
                               TypeBadge(r.type),
@@ -205,28 +169,25 @@ class ReportCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: 9),
-                InkWell(
-                  onTap: () => _open(context),
-                  child: Text(
-                    r.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      color: AppColors.ink,
-                      fontWeight: FontWeight.w800,
-                    ),
+                const SizedBox(height: 10),
+                Text(
+                  r.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: AppColors.ink,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 5),
                 Row(
                   children: [
                     const Icon(
                       Icons.location_on_outlined,
-                      size: 15,
+                      size: 13,
                       color: AppColors.slate,
                     ),
-                    const SizedBox(width: 4),
+                    const SizedBox(width: 3),
                     Expanded(
                       child: Text(
                         r.location,
@@ -238,29 +199,40 @@ class ReportCard extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 5),
-                    Flexible(
-                      child: Text(
-                        timeAgo(r.createdAt),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.end,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: AppColors.slate,
-                          fontSize: 10,
-                        ),
+                    const SizedBox(width: 6),
+                    Text(
+                      timeAgo(r.createdAt),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: AppColors.slate,
+                        fontSize: 10,
                       ),
                     ),
                   ],
                 ),
+                const SizedBox(height: 10),
+                OutlinedButton(
+                  onPressed: () => _open(context),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(double.infinity, 40),
+                    padding: EdgeInsets.zero,
+                    side: BorderSide(
+                        color: AppColors.outlineVariant.withValues(alpha: 0.8)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  child: Text(
+                    isMine ? 'Manage' : 'View',
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
               ],
             ),
-          ),
-
-          // ACTION BUTTON
-          Padding(
-            padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
-            child: SizedBox(width: double.infinity, child: action),
           ),
         ],
       ),

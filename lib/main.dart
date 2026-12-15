@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 
 import 'config.dart';
 import 'firebase_options.dart';
+import 'l10n.dart';
 import 'screens/auth_screen.dart';
 import 'screens/home_screen.dart';
 import 'services/demo_repository.dart';
@@ -62,11 +63,13 @@ class FoundlyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'TEMU',
-      debugShowCheckedModeBanner: false,
-      theme: buildTheme(),
-      home: const AuthGate(),
+    return AppLocaleScope(
+      child: MaterialApp(
+        title: 'TEMU',
+        debugShowCheckedModeBanner: false,
+        theme: buildTheme(),
+        home: const AuthGate(),
+      ),
     );
   }
 }
@@ -84,6 +87,19 @@ class _AuthGateState extends State<AuthGate> {
   late final DemoRepository _guestRepository = DemoRepository();
   late final Stream<AppUser?> _stream = _authRepository.authChanges();
 
+  // Set to true only after the user explicitly taps "Continue as guest".
+  bool _guestMode = false;
+
+  void _enterGuest() {
+    repo = _guestRepository;
+    setState(() => _guestMode = true);
+  }
+
+  void _exitGuest() {
+    repo = _authRepository;
+    setState(() => _guestMode = false);
+  }
+
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<AppUser?>(
@@ -96,13 +112,41 @@ class _AuthGateState extends State<AuthGate> {
         if (snap.connectionState == ConnectionState.waiting) {
           return const Scaffold(body: LoadingView());
         }
-        if (snap.data == null) {
-          if (!identical(repo, _guestRepository)) repo = _guestRepository;
-          return AuthScreen(authRepository: _authRepository);
+
+        final signedIn = snap.data != null;
+
+        if (signedIn) {
+          // A real session is active — always use Firebase repo and clear
+          // any guest mode so signing out shows the auth screen, not the
+          // guest feed.
+          if (!identical(repo, _authRepository)) repo = _authRepository;
+          if (_guestMode) _guestMode = false;
+          return HomeScreen(
+            isGuest: false,
+            onSignIn: (_) => _exitGuest(),
+          );
         }
 
-        if (!identical(repo, _authRepository)) repo = _authRepository;
-        return const HomeScreen();
+        // No Firebase session. If the user explicitly chose guest, show the
+        // guest feed. Otherwise show the auth landing screen.
+        if (_guestMode) {
+          return HomeScreen(
+            isGuest: true,
+            onSignIn: (register) {
+              _exitGuest();
+              // AuthScreen is now showing via the false-signedIn branch;
+              // navigate to the right tab by passing the flag through the
+              // auth screen's initialSignUp parameter.
+            },
+          );
+        }
+
+        // Show proper auth landing — user must choose sign in, register, or
+        // explicitly tap "Continue as guest". Do NOT auto-enter guest mode.
+        return AuthScreen(
+          authRepository: _authRepository,
+          onContinueAsGuest: _enterGuest,
+        );
       },
     );
   }

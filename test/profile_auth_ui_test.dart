@@ -105,7 +105,7 @@ void main() {
     expect(find.text('Campus Lost & Found Guidelines'), findsOneWidget);
     expect(find.text('Contact Campus Support Desk'), findsOneWidget);
 
-    await tester.tap(find.text('Sign In').first);
+    await tester.tap(find.text('Sign in').first);
     await tester.pumpAndSettle();
     expect(find.text('Campus Email'), findsOneWidget);
     expect(find.text('Password'), findsOneWidget);
@@ -119,7 +119,7 @@ void main() {
   testWidgets('sign in toggles password and shows repository errors',
       (tester) async {
     await enterGuestProfile(tester);
-    await tester.tap(find.text('Sign In').first);
+    await tester.tap(find.text('Sign in').first);
     await tester.pumpAndSettle();
 
     final passwordField = find.byType(TextFormField).last;
@@ -136,8 +136,8 @@ void main() {
         find.byType(TextFormField).first, 'student@campus.edu');
     await tester.enterText(passwordField, 'secret123');
     authRepository.failSignIn = true;
-    await tester.ensureVisible(find.text('Sign In →'));
-    await tester.tap(find.text('Sign In →'));
+    await tester.ensureVisible(find.text('Sign in →'));
+    await tester.tap(find.text('Sign in →'));
     await tester.pumpAndSettle();
 
     expect(authRepository.signedInEmail, 'student@campus.edu');
@@ -145,7 +145,7 @@ void main() {
     expect(find.text('Incorrect email or password.'), findsOneWidget);
 
     authRepository.failSignIn = false;
-    await tester.tap(find.text('Sign In →'));
+    await tester.tap(find.text('Sign in →'));
     await tester.pumpAndSettle();
     expect(authRepository.signedInEmail, 'student@campus.edu');
     expect(find.text('Incorrect email or password.'), findsNothing);
@@ -153,7 +153,7 @@ void main() {
 
   testWidgets('forgot password requests a reset email', (tester) async {
     await enterGuestProfile(tester);
-    await tester.tap(find.text('Sign In').first);
+    await tester.tap(find.text('Sign in').first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Forgot Password?'));
     await tester.pumpAndSettle();
@@ -175,7 +175,7 @@ void main() {
   testWidgets('registration keeps role selection and account mode links',
       (tester) async {
     await enterGuestProfile(tester);
-    await tester.tap(find.text('Create Account'));
+    await tester.tap(find.text('Create account').first);
     await tester.pumpAndSettle();
 
     expect(find.text('Full Name'), findsOneWidget);
@@ -201,7 +201,7 @@ void main() {
     expect(authRepository.registeredRole, 'Staff');
 
     await tester.ensureVisible(find.text('Already have an account? '));
-    await tester.tap(find.text('Sign In').last);
+    await tester.tap(find.text('Sign in').last);
     await tester.pumpAndSettle();
     expect(find.text('Campus Email'), findsOneWidget);
   });

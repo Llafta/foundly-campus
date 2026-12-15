@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../config.dart';
+import '../l10n.dart';
 import '../services/repository.dart';
 import '../theme.dart';
 import 'home_screen.dart';
@@ -10,7 +11,12 @@ import 'home_screen.dart';
 class AuthScreen extends StatefulWidget {
   final Repository? authRepository;
 
-  const AuthScreen({super.key, this.authRepository});
+  /// Called when the user explicitly taps "Continue as guest" on the welcome
+  /// screen. When provided the caller (AuthGate) handles the transition;
+  /// when null the screen manages guest navigation internally.
+  final VoidCallback? onContinueAsGuest;
+
+  const AuthScreen({super.key, this.authRepository, this.onContinueAsGuest});
 
   @override
   State<AuthScreen> createState() => _AuthScreenState();
@@ -396,13 +402,21 @@ class _AuthScreenState extends State<AuthScreen> {
                           SizedBox(
                             width: double.infinity,
                             child: FilledButton.icon(
-                              onPressed: () => setState(() {
-                                _showWelcome = false;
-                                _guestSession = true;
-                                _guestHome = true;
-                                _signUp = false;
-                                _error = null;
-                              }),
+                              onPressed: () {
+                                if (widget.onContinueAsGuest != null) {
+                                  // AuthGate owns the guest transition.
+                                  widget.onContinueAsGuest!();
+                                } else {
+                                  // Standalone / legacy path.
+                                  setState(() {
+                                    _showWelcome = false;
+                                    _guestSession = true;
+                                    _guestHome = true;
+                                    _signUp = false;
+                                    _error = null;
+                                  });
+                                }
+                              },
                               icon: const Icon(Icons.arrow_forward_rounded),
                               label: const Text('Enter Home'),
                               style: FilledButton.styleFrom(
@@ -532,8 +546,8 @@ class _AuthScreenState extends State<AuthScreen> {
                           children: [
                             Text(
                               _signUp
-                                  ? 'Create TEMU Account'
-                                  : 'Sign In to TEMU',
+                                  ? AppStrings.of(context).lost == 'Lost' ? 'Create TEMU Account' : 'Buat Akun TEMU'
+                                  : AppStrings.of(context).lost == 'Lost' ? 'Sign In to TEMU' : 'Masuk ke TEMU',
                               style: AppText.display(
                                   size: 20, weight: FontWeight.w700),
                             ),
@@ -554,7 +568,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                 textCapitalization: TextCapitalization.words,
                                 textInputAction: TextInputAction.next,
                                 decoration: _inputDecoration(
-                                  label: 'Full Name',
+                                  label: AppStrings.of(context).fullName,
                                   icon: Icons.person_outline,
                                 ),
                                 validator: (v) =>
@@ -566,7 +580,7 @@ class _AuthScreenState extends State<AuthScreen> {
                             ],
                             if (_signUp) ...[
                               const SizedBox(height: 15),
-                              Text('Account type',
+                              Text(AppStrings.of(context).accountType,
                                   style: TextStyle(
                                       color: AppColors.slate,
                                       fontWeight: FontWeight.w600)),
@@ -589,13 +603,13 @@ class _AuthScreenState extends State<AuthScreen> {
                               keyboardType: TextInputType.emailAddress,
                               textInputAction: TextInputAction.next,
                               decoration: _inputDecoration(
-                                label: 'Campus Email',
+                                label: AppStrings.of(context).campusEmail,
                                 icon: Icons.email_outlined,
                               ),
                               validator: (v) => (v == null ||
                                       !v.contains('@') ||
                                       !v.contains('.'))
-                                  ? 'Enter a valid email'
+                                  ? AppStrings.of(context).invalidEmail
                                   : null,
                             ),
                             const SizedBox(height: 15),
@@ -605,7 +619,7 @@ class _AuthScreenState extends State<AuthScreen> {
                               textInputAction: TextInputAction.done,
                               onFieldSubmitted: (_) => _submit(),
                               decoration: _inputDecoration(
-                                label: 'Password',
+                                label: AppStrings.of(context).password,
                                 icon: Icons.lock_outline,
                                 suffixIcon: IconButton(
                                   onPressed: () {
@@ -631,9 +645,9 @@ class _AuthScreenState extends State<AuthScreen> {
                                 alignment: Alignment.centerRight,
                                 child: TextButton(
                                   onPressed: _busy ? null : _showForgotDialog,
-                                  child: const Text(
-                                    'Forgot Password?',
-                                    style: TextStyle(
+                                  child: Text(
+                                    AppStrings.of(context).forgotPassword,
+                                    style: const TextStyle(
                                         fontSize: 13,
                                         fontWeight: FontWeight.w600),
                                   ),
@@ -679,8 +693,8 @@ class _AuthScreenState extends State<AuthScreen> {
                                       )
                                     : Text(
                                         _signUp
-                                            ? 'Create account'
-                                            : 'Sign In →',
+                                            ? AppStrings.of(context).createAccount
+                                            : '${AppStrings.of(context).signIn} →',
                                         style: const TextStyle(
                                           color: Colors.white,
                                           fontSize: 16,
@@ -702,8 +716,8 @@ class _AuthScreenState extends State<AuthScreen> {
                             children: [
                               Text(
                                   _signUp
-                                      ? 'Already have an account? '
-                                      : 'New to TEMU? ',
+                                      ? AppStrings.of(context).alreadyHaveAccount
+                                      : AppStrings.of(context).newToTemu,
                                   style: const TextStyle(
                                       color: AppColors.slate, fontSize: 13)),
                               TextButton(
@@ -715,7 +729,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                           _formKey.currentState?.reset();
                                         }),
                                 child: Text(
-                                    _signUp ? 'Sign In' : 'Create Account'),
+                                    _signUp ? AppStrings.of(context).signIn : AppStrings.of(context).createAccount),
                               ),
                             ]),
                       ),

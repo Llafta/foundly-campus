@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../config.dart';
 import '../constants.dart';
+import '../l10n.dart';
 import '../models/report.dart';
 import '../services/image_service.dart';
 import '../services/local_store.dart';
@@ -411,7 +412,7 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
           color: const Color(0xFF0B2545),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: const Text('New report'),
+        title: Text(AppStrings.of(context).newReport),
       ),
       body: SafeArea(
         child: Form(
@@ -428,8 +429,8 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
                       children: [
                         Text(
                           _type == ReportType.lost
-                              ? 'Report a lost item'
-                              : 'Report a found item',
+                              ? AppStrings.of(context).reportLostItem
+                              : AppStrings.of(context).reportFoundItem,
                           style: TextStyle(
                             color: _type == ReportType.lost
                                 ? AppColors.lostFg
@@ -440,9 +441,13 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          _type == ReportType.lost
-                              ? 'Tell us a little about what went missing so we can help you find it.'
-                              : 'Tell us a little about what you found so we can help reunite it.',
+                            _type == ReportType.lost
+                                ? AppStrings.of(context).lost == 'Lost'
+                                    ? 'Tell us a little about what went missing so we can help you find it.'
+                                    : 'Ceritakan tentang barang yang hilang agar kami dapat membantu.'
+                                : AppStrings.of(context).found == 'Found'
+                                    ? 'Tell us a little about what you found so we can help reunite it.'
+                                    : 'Ceritakan tentang barang yang kamu temukan.',
                           style: const TextStyle(
                               color: AppColors.slate,
                               fontSize: 14,
@@ -464,21 +469,35 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
                   Icon(_listening ? Icons.graphic_eq : Icons.mic_none,
                       color: AppColors.darkNavy),
                   const SizedBox(width: 12),
-                  const Expanded(
+                  Expanded(
                       child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                        Text('Describe it by voice',
-                            style: TextStyle(
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.darkNavy)),
-                        Text(
-                            'Speech fills the description. Review and edit before posting.',
-                            style:
-                                TextStyle(fontSize: 12, color: AppColors.slate))
+                    Text(AppStrings.of(context).describeByVoice,
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.darkNavy)),
+                          Text(
+                              AppStrings.of(context).voiceHint,
+                              style: const TextStyle(fontSize: 12, color: AppColors.slate))
                       ])),
                   const SizedBox(width: 8),
+                  // Language picker for STT
+                  _SttLangButton(
+                    enabled: !_listening,
+                    onChanged: (locale) {
+                      SttService.instance.preferredLocale = locale;
+                      if (mounted) setState(() {});
+                    },
+                  ),
+                  const SizedBox(width: 6),
                   FilledButton.tonal(
+                      style: FilledButton.styleFrom(
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 10),
+                      ),
                       onPressed: _toggleMic,
                       child: Text(_listening ? 'Stop' : 'Speak')),
                 ]),
@@ -687,15 +706,15 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            const Text('Ownership check',
-                                style: TextStyle(
+                            Text(AppStrings.of(context).ownershipCheck,
+                                style: const TextStyle(
                                     color: AppColors.darkNavy,
                                     fontSize: 16,
                                     fontWeight: FontWeight.w700)),
                             const SizedBox(height: 6),
-                            const Text(
-                              'Add three details only the owner can confirm. Your answers stay private.',
-                              style: TextStyle(
+                            Text(
+                              AppStrings.of(context).ownershipHint,
+                              style: const TextStyle(
                                   color: AppColors.slate,
                                   fontSize: 13,
                                   height: 1.4),
@@ -704,14 +723,14 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
                             for (var i = 0; i < 3; i++) ...[
                               _minimalField(
                                   controller: _verificationQuestions[i],
-                                  hint: 'Question ${i + 1}',
+                                  hint: '${AppStrings.of(context).question} ${i + 1}',
                                   icon: Icons.help_outline,
                                   maxLength: 100,
                                   maxLines: 1),
                               const SizedBox(height: 8),
                               _minimalField(
                                   controller: _verificationAnswers[i],
-                                  hint: 'Private answer ${i + 1}',
+                                  hint: '${AppStrings.of(context).privateAnswer} ${i + 1}',
                                   icon: Icons.lock_outline,
                                   maxLength: 100,
                                   maxLines: 1),
@@ -760,10 +779,10 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
                               ),
                         label: Text(
                           _saving
-                              ? 'Posting...'
+                              ? (AppStrings.of(context).lost == 'Lost' ? 'Posting...' : 'Memposting...')
                               : (_type == ReportType.lost
-                                  ? 'Post Lost Report'
-                                  : 'Post Found Report'),
+                                  ? AppStrings.of(context).postLostReport
+                                  : AppStrings.of(context).postFoundReport),
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
@@ -975,6 +994,69 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
               size: 30,
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// STT language picker widget
+// ---------------------------------------------------------------------------
+
+class _SttLangButton extends StatefulWidget {
+  final bool enabled;
+  final ValueChanged<String?> onChanged;
+  const _SttLangButton({required this.enabled, required this.onChanged});
+
+  @override
+  State<_SttLangButton> createState() => _SttLangButtonState();
+}
+
+class _SttLangButtonState extends State<_SttLangButton> {
+  // Supported locales for TEMU (ID and EN).
+  static const _locales = [
+    (label: 'Auto', id: null),
+    (label: 'EN', id: 'en-US'),
+    (label: 'ID', id: 'id-ID'),
+  ];
+
+  String? _selected = SttService.instance.preferredLocale;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: 'Speech language',
+      child: PopupMenuButton<String?>(
+        enabled: widget.enabled,
+        initialValue: _selected,
+        onSelected: (value) {
+          setState(() => _selected = value);
+          widget.onChanged(value);
+        },
+        itemBuilder: (_) => [
+          for (final loc in _locales)
+            PopupMenuItem<String?>(
+              value: loc.id,
+              child: Text(loc.id == null
+                  ? 'Auto (device default)'
+                  : loc.id == 'en-US'
+                      ? 'English (en-US)'
+                      : 'Indonesian (id-ID)'),
+            ),
+        ],
+        child: Container(
+          padding:
+              const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF1F5F9),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Icon(
+            Icons.language_rounded,
+            size: 16,
+            color: _selected != null ? AppColors.temuCyan : AppColors.slate,
+          ),
         ),
       ),
     );

@@ -79,6 +79,10 @@ class LocalStore {
   bool get shakeEnabled => _prefs?.getBool('shake_enabled') ?? true;
   Future<void> setShakeEnabled(bool v) async => _prefs?.setBool('shake_enabled', v);
 
+  /// 'en' or 'id'. Null means use device locale.
+  String? get appLocale => _prefs?.getString('app_locale');
+  Future<void> setAppLocale(String v) async => _prefs?.setString('app_locale', v);
+
   // ---------------- URP log ----------------
 
   Future<void> addUrp(String uid, int delta, String reason) async {

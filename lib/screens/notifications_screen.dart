@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../config.dart';
+import '../l10n.dart';
 import '../models/app_notification.dart';
 import '../services/repository.dart';
 import '../theme.dart';
@@ -97,13 +98,13 @@ class _NotificationsTabState extends State<NotificationsTab> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
               child: Row(
                 children: [
                   Image.asset(
                     'assets/images/Temu Launchin Logo.png',
-                    width: 30,
-                    height: 30,
+                    width: 28,
+                    height: 28,
                     fit: BoxFit.contain,
                   ),
                   const SizedBox(width: 8),
@@ -120,27 +121,17 @@ class _NotificationsTabState extends State<NotificationsTab> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Alerts',
-                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                          color: const Color(0xFF0B2545),
-                          fontWeight: FontWeight.w800,
-                        ),
-                  ),
-                  const SizedBox(height: 3),
-                  const Text(
-                    'Stay updated on your reports.',
-                    style: TextStyle(color: AppColors.slate, fontSize: 15),
-                  ),
-                ],
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+              child: Text(
+                AppStrings.of(context).notifications,
+                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                      color: const Color(0xFF0B2545),
+                      fontWeight: FontWeight.w800,
+                    ),
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
               child: Row(
                 children: [
                   Expanded(
@@ -148,11 +139,14 @@ class _NotificationsTabState extends State<NotificationsTab> {
                       scrollDirection: Axis.horizontal,
                       child: Row(
                         children: [
-                          _filterChip('All', _AlertFilter.all),
-                          const SizedBox(width: 6),
+                          _filterChip(AppStrings.of(context).all, _AlertFilter.all),
+                          const SizedBox(width: 8),
                           _filterChip(
-                              'Unread ($unreadCount)', _AlertFilter.unread),
-                          const SizedBox(width: 6),
+                              unreadCount > 0
+                                  ? '${AppStrings.of(context).unread} ($unreadCount)'
+                                  : AppStrings.of(context).unread,
+                              _AlertFilter.unread),
+                          const SizedBox(width: 8),
                           _filterChip('Requests', _AlertFilter.requests),
                         ],
                       ),
@@ -174,10 +168,10 @@ class _NotificationsTabState extends State<NotificationsTab> {
                             height: 17,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Text(
-                            'Mark all read',
+                        : Text(
+                            AppStrings.of(context).markAllRead,
                             maxLines: 1,
-                            style: TextStyle(
+                            style: const TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                             ),
@@ -239,7 +233,7 @@ class _NotificationsTabState extends State<NotificationsTab> {
         fontSize: 12,
         fontWeight: FontWeight.w700,
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       visualDensity: VisualDensity.compact,
     );
   }
@@ -355,27 +349,14 @@ class _NotificationCard extends StatelessWidget {
                           ),
                     ),
                     if (unread) ...[
-                      const SizedBox(height: 9),
-                      Row(
-                        children: [
-                          Container(
-                            width: 7,
-                            height: 7,
-                            decoration: const BoxDecoration(
-                              color: Color(0xFF0096FF),
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: 5),
-                          const Text(
-                            'Unread',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              color: Color(0xFF0096FF),
-                            ),
-                          ),
-                        ],
+                      const SizedBox(height: 8),
+                      Container(
+                        width: 7,
+                        height: 7,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFF0096FF),
+                          shape: BoxShape.circle,
+                        ),
                       ),
                     ],
                   ],
