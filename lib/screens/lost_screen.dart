@@ -28,8 +28,7 @@ class _LostTabState extends State<LostTab> {
       builder: (context, snap) {
         if (snap.hasError) {
           return ErrorView(
-            message:
-            'Could not load lost items.\n${snap.error}',
+            message: 'Could not load lost items.\n${snap.error}',
           );
         }
 
@@ -44,113 +43,122 @@ class _LostTabState extends State<LostTab> {
 
         final mineOpen = all
             .where(
-              (r) =>
-          r.ownerUid == uid &&
-              r.status == ReportStatus.open,
-        )
+              (r) => r.ownerUid == uid && r.status == ReportStatus.open,
+            )
             .toList();
 
         final list = all
             .where(
               (r) =>
-          r.type == ReportType.lost &&
-              r.status != ReportStatus.resolved,
-        )
+                  r.type == ReportType.lost &&
+                  r.status != ReportStatus.resolved,
+            )
             .toList()
           ..sort(
-                (a, b) => b.createdAt.compareTo(a.createdAt),
+            (a, b) => b.createdAt.compareTo(a.createdAt),
           );
 
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // ----------------------------------------------------------
-            // HEADER
-            // ----------------------------------------------------------
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                18,
-                18,
-                18,
-                12,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    list.isEmpty
-                        ? 'Nothing is currently missing on campus.'
-                        : 'Items reported missing on campus.',
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodyMedium
-                        ?.copyWith(
-                      color: AppColors.slate,
-                    ),
+        return CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: AppColors.border),
                   ),
-                ],
-              ),
-            ),
-
-            // ----------------------------------------------------------
-            // CONTENT
-            // ----------------------------------------------------------
-            Expanded(
-              child: list.isEmpty
-                  ? const EmptyView(
-                icon: Icons.sentiment_satisfied_alt,
-                message: 'No missing items right now.',
-              )
-                  : ListView(
-                padding: const EdgeInsets.fromLTRB(
-                  0,
-                  0,
-                  0,
-                  24,
-                ),
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      18,
-                      2,
-                      18,
-                      10,
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.navy,
-                            borderRadius:
-                            BorderRadius.circular(20),
-                          ),
-                          child: Text(
-                            '${list.length} ${list.length == 1 ? 'item' : 'items'} missing',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: const BoxDecoration(
+                          color: AppColors.lostBg,
+                          shape: BoxShape.circle,
                         ),
-                      ],
-                    ),
+                        child: const Icon(Icons.search_rounded,
+                            color: AppColors.lostFg),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Lost items on campus',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleMedium
+                                  ?.copyWith(fontWeight: FontWeight.w800),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              'Browse active reports and check suggested matches for your reports.',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodySmall
+                                  ?.copyWith(
+                                      color: AppColors.slate, height: 1.35),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-
-                  for (final r in list)
-                    ReportCard(
-                      report: r,
-                      onSignIn: () => widget.onSignIn?.call(false),
-                      matchScore:
-                      Matcher.bestScore(r, mineOpen),
-                    ),
-                ],
+                ),
               ),
             ),
+            if (list.isEmpty)
+              const SliverFillRemaining(
+                hasScrollBody: false,
+                child: EmptyView(
+                  icon: Icons.sentiment_satisfied_alt,
+                  message: 'No active lost item reports right now.',
+                ),
+              )
+            else ...[
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 2, 18, 10),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: AppColors.lostBg,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        '${list.length} active ${list.length == 1 ? 'report' : 'reports'}',
+                        style: const TextStyle(
+                          color: AppColors.lostFg,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              SliverList(
+                delegate: SliverChildBuilderDelegate(
+                  (context, index) {
+                    final report = list[index];
+                    return ReportCard(
+                      report: report,
+                      onSignIn: () => widget.onSignIn?.call(false),
+                      matchScore: Matcher.bestScore(report, mineOpen),
+                    );
+                  },
+                  childCount: list.length,
+                ),
+              ),
+              const SliverToBoxAdapter(child: SizedBox(height: 24)),
+            ],
           ],
         );
       },

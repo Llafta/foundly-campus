@@ -160,6 +160,13 @@ class DemoRepository implements Repository {
   }
 
   @override
+  Future<void> sendPasswordResetEmail(String email) async {
+    throw RepoException(
+      'Password reset is unavailable in demo mode. Create a new local demo account or use a seeded demo account.',
+    );
+  }
+
+  @override
   Future<void> signOut() async {
     _user = null;
     _emit();
@@ -284,16 +291,25 @@ class DemoRepository implements Repository {
       throw RepoException('Only the owner can change the status.');
     }
 
+    if (newStatus == ReportStatus.resolved) {
+      throw RepoException(
+          'Complete an approved QR handover to resolve this report.');
+    }
+    if (newStatus == ReportStatus.matched) {
+      throw RepoException('Verify an ownership claim to match this report.');
+    }
+    if (newStatus == ReportStatus.open &&
+        r.status == ReportStatus.matched &&
+        r.activeClaimId.isNotEmpty) {
+      throw RepoException(
+          'This report cannot be reopened while a verified claim is active.');
+    }
+
     if (!ReportStatus.canMove(r.status, newStatus)) {
       throw RepoException(
         'Cannot change status from ${r.status} to $newStatus.',
       );
     }
-    if (newStatus == ReportStatus.resolved) {
-      throw RepoException(
-          'Complete an approved QR handover to resolve this report.');
-    }
-
     _reports[i] = r.withStatus(newStatus);
 
     _emit();
@@ -317,15 +333,18 @@ class DemoRepository implements Repository {
 
   @override
   Future<List<String>> getVerificationQuestions(String reportId) async {
-    if (_reports.every((r) => r.id != reportId || r.ownerUid != _user?.uid))
+    if (_user == null) return const [];
+    if (_reports.every((r) => r.id != reportId || r.type != ReportType.found)) {
       return const [];
+    }
     return (_verification[reportId] ?? const []).take(3).toList();
   }
 
   @override
   Future<List<String>> getVerificationAnswers(String reportId) async {
-    if (_reports.every((r) => r.id != reportId || r.ownerUid != _user?.uid))
+    if (_reports.every((r) => r.id != reportId || r.ownerUid != _user?.uid)) {
       return const [];
+    }
     return (_verification[reportId] ?? const []).skip(3).toList();
   }
 
@@ -338,9 +357,10 @@ class DemoRepository implements Repository {
         report.type != ReportType.found ||
         questions.length != 3 ||
         answers.length != 3 ||
-        [...questions, ...answers].any((v) => v.trim().isEmpty))
+        [...questions, ...answers].any((v) => v.trim().isEmpty)) {
       throw RepoException(
           'Add three private questions and answers to your found report.');
+    }
     _verification[reportId] = [
       ...questions.map((e) => e.trim()),
       ...answers.map((e) => e.trim().toLowerCase())
@@ -362,18 +382,37 @@ class DemoRepository implements Repository {
   Future<String> submitClaim(
       Report report, List<String> answers, String dropPointId) async {
     final u = _user;
-    if (u == null || report.ownerUid == u.uid)
+    final reportIndex = _reports.indexWhere((r) => r.id == report.id);
+    if (u == null || reportIndex < 0) {
+      throw RepoException('This claim cannot be submitted.');
+    }
+    final currentReport = _reports[reportIndex];
+    if (currentReport.ownerUid == u.uid) {
       throw RepoException('You cannot claim your own report.');
+    }
+    if (currentReport.type != ReportType.found ||
+        currentReport.status != ReportStatus.open) {
+      throw RepoException('Only open found reports can be claimed.');
+    }
+    if (answers.length != 3 ||
+        answers.any(
+            (answer) => answer.trim().isEmpty || answer.trim().length > 100) ||
+        !const {'security', 'library', 'reception'}.contains(dropPointId)) {
+      throw RepoException(
+          'Add three answers and choose a safe handover point.');
+    }
     final id = '${report.id}_${u.uid}';
-    if (_claims.containsKey(id))
+    if (_claims.containsKey(id)) {
       throw RepoException('You already submitted a claim.');
-    final keys = _verification[report.id];
-    if (keys == null || keys.length < 6 || answers.length != 3)
+    }
+    final keys = _verification[currentReport.id];
+    if (keys == null || keys.length < 6 || answers.length != 3) {
       throw RepoException(
           'The owner has not added verification questions yet.');
+    }
     _claims[id] = OwnershipClaim(
         id: id,
-        reportId: report.id,
+        reportId: currentReport.id,
         claimantUid: u.uid,
         claimantName: u.name,
         dropPointId: dropPointId,
@@ -381,17 +420,17 @@ class DemoRepository implements Repository {
         answers: answers,
         score: 0,
         createdAt: DateTime.now());
-    final notificationId = '${report.ownerUid}_claim_new_$id';
+    final notificationId = '${currentReport.ownerUid}_claim_new_$id';
     _notifs[notificationId] = AppNotification(
       id: notificationId,
-      recipientUid: report.ownerUid,
+      recipientUid: currentReport.ownerUid,
       fromUid: u.uid,
       fromName: u.name,
       fromEmail: '',
       type: NotificationType.claimNew,
       title: 'Ownership claim received',
       body: 'Open your found report to review the private answers.',
-      reportId: report.id,
+      reportId: currentReport.id,
       otherReportId: id,
       score: 0,
       read: false,
@@ -404,12 +443,25 @@ class DemoRepository implements Repository {
   @override
   Future<void> reviewClaim(String claimId, bool accepted, int score) async {
     final old = _claims[claimId];
+    final reportIndex =
+        old == null ? -1 : _reports.indexWhere((r) => r.id == old.reportId);
     if (old == null ||
-        _reports
-            .every((r) => r.id != old.reportId || r.ownerUid != _user?.uid) ||
-        old.status != ClaimStatus.submitted)
+        reportIndex < 0 ||
+        _reports[reportIndex].ownerUid != _user?.uid ||
+        old.status != ClaimStatus.submitted ||
+        score < 0 ||
+        score > 3 ||
+        (accepted &&
+            (_reports[reportIndex].type != ReportType.found ||
+                _reports[reportIndex].status != ReportStatus.open ||
+                _reports[reportIndex].activeClaimId.isNotEmpty))) {
       throw RepoException('This claim can no longer be reviewed.');
-    _claims[claimId] = OwnershipClaim(
+    }
+
+    // Validate the report and claim before mutating either. Keeping both
+    // assignments synchronous prevents a failed acceptance from leaving a
+    // claim VERIFIED while its report remains OPEN or belongs to another claim.
+    final updatedClaim = OwnershipClaim(
         id: old.id,
         reportId: old.reportId,
         claimantUid: old.claimantUid,
@@ -419,7 +471,12 @@ class DemoRepository implements Repository {
         answers: old.answers,
         score: score,
         createdAt: old.createdAt);
-    if (accepted) await updateStatus(old.reportId, ReportStatus.matched);
+    final updatedReport = accepted
+        ? _reports[reportIndex].withVerifiedClaim(claimId)
+        : _reports[reportIndex];
+
+    _claims[claimId] = updatedClaim;
+    _reports[reportIndex] = updatedReport;
     _emit();
   }
 
@@ -428,9 +485,14 @@ class DemoRepository implements Repository {
     final claim = _claims[claimId];
     if (claim == null ||
         claim.status != ClaimStatus.verified ||
-        _reports
-            .every((r) => r.id != claim.reportId || r.ownerUid != _user?.uid))
+        _reports.every((r) =>
+            r.id != claim.reportId ||
+            r.ownerUid != _user?.uid ||
+            r.activeClaimId != claimId)) {
       throw RepoException('Verify the claim before preparing handover.');
+    }
+    final existing = _tokens[claimId];
+    if (existing != null) return existing;
     final token = List.generate(
             24,
             (_) =>
@@ -446,8 +508,11 @@ class DemoRepository implements Repository {
     if (claim == null ||
         claim.claimantUid != _user?.uid ||
         claim.status != ClaimStatus.verified ||
-        _tokens[claimId] != token)
+        _tokens[claimId] != token ||
+        _reports.every(
+            (r) => r.id != claim.reportId || r.activeClaimId != claimId)) {
       throw RepoException('This QR is invalid or expired.');
+    }
     _scanned.add(claimId);
     _claims[claimId] = OwnershipClaim(
         id: claim.id,
@@ -467,10 +532,13 @@ class DemoRepository implements Repository {
     final claim = _claims[claimId];
     if (claim == null ||
         claim.status != ClaimStatus.scanned ||
-        _reports
-            .every((r) => r.id != claim.reportId || r.ownerUid != _user?.uid) ||
-        !_scanned.contains(claimId))
+        _reports.every((r) =>
+            r.id != claim.reportId ||
+            r.ownerUid != _user?.uid ||
+            r.activeClaimId != claimId) ||
+        !_scanned.contains(claimId)) {
       throw RepoException('Scan the one-time QR before confirming.');
+    }
     _claims[claimId] = OwnershipClaim(
         id: claim.id,
         reportId: claim.reportId,
@@ -517,146 +585,5 @@ class DemoRepository implements Repository {
     for (final id in ids) {
       await markRead(id);
     }
-  }
-
-  // ---------------- Handover Requests ----------------
-
-  @override
-  Future<void> sendHandoverRequest(
-    Report target,
-    String message,
-  ) async {
-    final u = _user;
-
-    if (u == null) {
-      throw RepoException('Please sign in first.');
-    }
-
-    if (target.ownerUid == u.uid) {
-      throw RepoException('This is your own report.');
-    }
-
-    final nid = '${target.ownerUid}_claim_${target.id}_${u.uid}';
-
-    if (_notifs.containsKey(nid)) {
-      throw RepoException('You already sent a request for this report.');
-    }
-
-    _notifs[nid] = AppNotification(
-      id: nid,
-      recipientUid: target.ownerUid,
-      fromUid: u.uid,
-      fromName: u.name,
-      fromEmail: u.email,
-      type: NotificationType.claim,
-      title: target.isLost
-          ? 'Someone may have found your item'
-          : 'Someone says this item is theirs',
-      body: message.trim(),
-      reportId: target.id,
-      otherReportId: '',
-      score: 0,
-      read: false,
-      createdAt: DateTime.now(),
-      claimStatus: ClaimStatus.pending,
-    );
-
-    _emit();
-  }
-
-  @override
-  Stream<List<AppNotification>> watchHandoverRequests(String reportId) {
-    return _watch<List<AppNotification>>(() {
-      final uid = _user?.uid;
-
-      final requests = _notifs.values.where((n) {
-        return n.type == NotificationType.claim &&
-            n.reportId == reportId &&
-            n.recipientUid == uid;
-      }).toList()
-        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-
-      return requests;
-    });
-  }
-
-  @override
-  Future<void> respondToHandoverRequest(
-    AppNotification request,
-    bool accepted,
-  ) async {
-    final u = _user;
-
-    if (u == null) {
-      throw RepoException('Please sign in first.');
-    }
-
-    final storedRequest = _notifs[request.id];
-
-    if (storedRequest == null || storedRequest.type != NotificationType.claim) {
-      throw RepoException('Handover request not found.');
-    }
-
-    if (storedRequest.recipientUid != u.uid) {
-      throw RepoException('Only the report owner can respond to this request.');
-    }
-
-    if (storedRequest.claimStatus != ClaimStatus.pending) {
-      throw RepoException('This request has already been processed.');
-    }
-
-    final reportExists = _reports.any(
-      (r) => r.id == storedRequest.reportId && r.ownerUid == u.uid,
-    );
-
-    if (!reportExists) {
-      throw RepoException('Report not found or access denied.');
-    }
-
-    final newStatus = accepted ? ClaimStatus.accepted : ClaimStatus.declined;
-
-    // Update the original request.
-    _notifs[request.id] = AppNotification(
-      id: storedRequest.id,
-      recipientUid: storedRequest.recipientUid,
-      fromUid: storedRequest.fromUid,
-      fromName: storedRequest.fromName,
-      fromEmail: storedRequest.fromEmail,
-      type: storedRequest.type,
-      title: storedRequest.title,
-      body: storedRequest.body,
-      reportId: storedRequest.reportId,
-      otherReportId: storedRequest.otherReportId,
-      score: storedRequest.score,
-      read: true,
-      createdAt: storedRequest.createdAt,
-      claimStatus: newStatus,
-    );
-
-    // Send a response notification to the original requester.
-    final responseId = '${request.id}_response';
-
-    _notifs[responseId] = AppNotification(
-      id: responseId,
-      recipientUid: storedRequest.fromUid,
-      fromUid: u.uid,
-      fromName: u.name,
-      fromEmail: u.email,
-      type: NotificationType.response,
-      title: accepted
-          ? 'Your handover request was accepted'
-          : 'Your handover request was declined',
-      body: accepted
-          ? '${u.name} accepted your request. You can now contact the owner to arrange a safe handover.'
-          : '${u.name} declined your handover request.',
-      reportId: storedRequest.reportId,
-      otherReportId: '',
-      score: 0,
-      read: false,
-      createdAt: DateTime.now(),
-      claimStatus: newStatus,
-    );
-
-    _emit();
   }
 }

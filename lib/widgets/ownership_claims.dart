@@ -16,8 +16,9 @@ class OwnershipClaimsSection extends StatelessWidget {
   Widget build(BuildContext context) => StreamBuilder<List<OwnershipClaim>>(
         stream: repo.watchClaims(report.id),
         builder: (context, snapshot) {
-          if (snapshot.hasError)
+          if (snapshot.hasError) {
             return Text('Could not load claims: ${snapshot.error}');
+          }
           if (!snapshot.hasData) return const LinearProgressIndicator();
           final owner = report.ownerUid == repo.currentUser?.uid;
           final claims = snapshot.data!;

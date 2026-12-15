@@ -9,11 +9,25 @@ class TtsService {
   static final TtsService instance = TtsService._();
 
   final FlutterTts _tts = FlutterTts();
+  final ValueNotifier<bool> speaking = ValueNotifier(false);
   bool _ready = false;
 
   Future<void> init() async {
     try {
-      await _tts.setLanguage('en-US');
+      _tts.setStartHandler(() => speaking.value = true);
+      _tts.setCompletionHandler(() => speaking.value = false);
+      _tts.setCancelHandler(() => speaking.value = false);
+      _tts.setErrorHandler((_) => speaking.value = false);
+
+      final englishAvailable = await _tts.isLanguageAvailable('en-US') == true;
+      final language = englishAvailable
+          ? 'en-US'
+          : (await _tts.isLanguageAvailable('id-ID') == true ? 'id-ID' : null);
+      if (language == null) {
+        debugPrint('TTS unavailable: neither en-US nor id-ID is supported.');
+        return;
+      }
+      await _tts.setLanguage(language);
       await _tts.setSpeechRate(0.5);
       await _tts.setVolume(1.0);
       _ready = true;
@@ -23,18 +37,23 @@ class TtsService {
   }
 
   /// Speaks [text] only if voice alerts are enabled (unless [force] is true).
-  Future<void> speak(String text, {bool force = false}) async {
-    if (!_ready || text.trim().isEmpty) return;
-    if (!force && !LocalStore.instance.ttsEnabled) return;
+  Future<bool> speak(String text, {bool force = false}) async {
+    if (!_ready || text.trim().isEmpty) return false;
+    if (!force && !LocalStore.instance.ttsEnabled) return false;
+    // Automatic alerts must never cut off speech already in progress.
+    if (speaking.value) return false;
     try {
-      await _tts.stop();
       await _tts.speak(text);
+      return true;
     } catch (e) {
       debugPrint('TTS speak failed: $e');
+      speaking.value = false;
+      return false;
     }
   }
 
   Future<void> stop() async {
+    speaking.value = false;
     try {
       await _tts.stop();
     } catch (_) {}

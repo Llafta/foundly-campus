@@ -101,7 +101,7 @@ class _NotificationsTabState extends State<NotificationsTab> {
               child: Row(
                 children: [
                   Image.asset(
-                    'assets/images/temu_symbol.png',
+                    'assets/images/Temu Launchin Logo.png',
                     width: 30,
                     height: 30,
                     fit: BoxFit.contain,

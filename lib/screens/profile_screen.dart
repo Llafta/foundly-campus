@@ -126,137 +126,213 @@ class _ProfileTabState extends State<ProfileTab> {
       children: [
         Container(
           color: AppColors.temuNavy,
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 22),
+          padding: const EdgeInsets.fromLTRB(18, 8, 18, 14),
           child: SafeArea(
             bottom: false,
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Image.asset('assets/images/TEMU Orbit Emblem Header.png',
-                    width: 112,
-                    height: 34,
-                    fit: BoxFit.contain,
-                    semanticLabel: 'TEMU'),
-                const Spacer(),
-                const Icon(Icons.location_on_outlined,
-                    color: Colors.white70, size: 17),
-                const SizedBox(width: 4),
-                const Text('North Campus',
-                    style: TextStyle(color: Colors.white, fontSize: 12)),
-              ]),
-              const SizedBox(height: 14),
+            child: Row(children: [
+              Image.asset(
+                'assets/images/TEMU Orbit Emblem Header.png',
+                width: 108,
+                height: 36,
+                fit: BoxFit.contain,
+                semanticLabel: 'TEMU',
+              ),
+              const Spacer(),
+              const Icon(Icons.location_on_outlined,
+                  color: Colors.white70, size: 16),
+              const SizedBox(width: 4),
+              const Text('North Campus',
+                  style: TextStyle(color: Colors.white, fontSize: 12)),
+              const SizedBox(width: 10),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
                 decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: .12),
-                    borderRadius: BorderRadius.circular(20)),
-                child: const Text('BROWSING AS GUEST',
+                  color: Colors.white.withValues(alpha: .14),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Text('As Guest',
                     style: TextStyle(
                         color: Colors.white,
                         fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: .7)),
+                        fontWeight: FontWeight.w700)),
               ),
             ]),
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            _guestCard(
-                child: Row(children: [
-              const CircleAvatar(
-                  radius: 27,
-                  backgroundColor: Color(0xFFE8F4FF),
-                  child: Icon(Icons.person_rounded,
-                      color: AppColors.temuNavy, size: 28)),
-              const SizedBox(width: 13),
-              Expanded(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 28),
+          child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _guestCard(
+                  child: Column(children: [
+                    Row(children: [
+                      Container(
+                        width: 48,
+                        height: 48,
+                        decoration: BoxDecoration(
+                          color: AppColors.offWhite,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: AppColors.temuBorder),
+                        ),
+                        child: const Icon(Icons.person_outline_rounded,
+                            color: AppColors.temuNavy, size: 25),
+                      ),
+                      const SizedBox(width: 11),
+                      Expanded(
+                        child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(children: [
+                                Text('Guest',
+                                    style: AppText.display(
+                                        size: 17, weight: FontWeight.w700)),
+                                const SizedBox(width: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 7, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.offWhite,
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: const Text('As Guest',
+                                      style: TextStyle(
+                                          color: AppColors.slate, fontSize: 10)),
+                                ),
+                              ]),
+                              const SizedBox(height: 4),
+                              const Text(
+                                'North Campus · Sign in to claim items and sync reports',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                    color: AppColors.slate,
+                                    fontSize: 11,
+                                    height: 1.35),
+                              ),
+                            ]),
+                      ),
+                    ]),
+                    const SizedBox(height: 12),
+                    Row(children: [
+                      Expanded(
+                        child: FilledButton.icon(
+                          onPressed: () =>
+                              widget.onGuestAccountAction?.call(false),
+                          icon: const Icon(Icons.login_rounded, size: 16),
+                          label: const Text('Sign In'),
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size.fromHeight(42),
+                            backgroundColor: const Color(0xFF0061A7),
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10)),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () =>
+                              widget.onGuestAccountAction?.call(true),
+                          icon: const Icon(Icons.person_add_alt_1_rounded,
+                              size: 15),
+                          label: const Text('Create Account'),
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size.fromHeight(42),
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            textStyle: const TextStyle(fontSize: 11),
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10)),
+                          ),
+                        ),
+                      ),
+                    ]),
+                  ]),
+                ),
+                const SizedBox(height: 10),
+                Row(children: [
+                  Expanded(child: _guestStat('0', 'Total Reports')),
+                  const SizedBox(width: 8),
+                  Expanded(child: _guestStat('0', 'Returned')),
+                  const SizedBox(width: 8),
+                  Expanded(child: _guestStat('0', 'Active Case')),
+                ]),
+                const SizedBox(height: 18),
+                Row(children: [
+                  Expanded(
+                    child: Text('My Reports',
+                        style: textTheme.titleSmall
+                            ?.copyWith(fontWeight: FontWeight.w700)),
+                  ),
+
+                ]),
+                _guestCard(
                   child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.inventory_2_outlined,
+                            color: AppColors.temuNavy, size: 26),
+                        const SizedBox(height: 8),
+                        const Text('No saved reports yet',
+                            style: TextStyle(
+                                color: AppColors.temuNavy,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 13)),
+                        const SizedBox(height: 4),
+                        const Text(
+                          'Sign in or create an account to save reports and track handovers.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                              color: AppColors.slate,
+                              fontSize: 11,
+                              height: 1.4),
+                        ),
+                      ]),
+                ),
+                const SizedBox(height: 16),
+                Text('Campus Lost & Found Guidelines',
+                    style: textTheme.titleSmall
+                        ?.copyWith(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 8),
+                _guestCard(
+                  child: const Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                    Text('Guest User',
-                        style:
-                            AppText.display(size: 19, weight: FontWeight.w700)),
-                    const SizedBox(height: 4),
-                    const Text('Browsing sample campus reports',
-                        style: TextStyle(color: AppColors.slate, fontSize: 12)),
-                  ])),
-              const Icon(Icons.verified_user_outlined,
-                  color: AppColors.temuCyan, size: 22),
-            ])),
-            const SizedBox(height: 12),
-            Row(children: [
-              Expanded(
-                  child: FilledButton(
-                      onPressed: () => widget.onGuestAccountAction?.call(false),
-                      child: const Text('Sign In'))),
-              const SizedBox(width: 10),
-              Expanded(
-                  child: OutlinedButton(
-                      onPressed: () => widget.onGuestAccountAction?.call(true),
-                      child: const Text('Create Account'))),
-            ]),
-            const SizedBox(height: 20),
-            Row(children: [
-              Expanded(child: _guestStat('0', 'Total Reports')),
-              const SizedBox(width: 8),
-              Expanded(child: _guestStat('0', 'Returned')),
-              const SizedBox(width: 8),
-              Expanded(child: _guestStat('0', 'Active Case')),
-            ]),
-            const SizedBox(height: 22),
-            Text('My Reports',
-                style: textTheme.titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w700)),
-            const SizedBox(height: 10),
-            _guestCard(
-                child: const Row(children: [
-              Icon(Icons.inventory_2_outlined,
-                  color: AppColors.temuCyan, size: 26),
-              SizedBox(width: 12),
-              Expanded(
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                    Text('Your reports will appear here',
-                        style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.temuNavy)),
-                    SizedBox(height: 4),
-                    Text('Sign in to create and track reports.',
-                        style: TextStyle(color: AppColors.slate, fontSize: 12)),
-                  ])),
-            ])),
-            const SizedBox(height: 20),
-            Text('Campus Lost & Found Guidelines',
-                style: textTheme.titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w700)),
-            const SizedBox(height: 10),
-            _guestCard(
-                child: const Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                  _GuidelineRow(
-                      icon: Icons.place_outlined,
-                      text: 'Meet in a public campus place.'),
-                  SizedBox(height: 12),
-                  _GuidelineRow(
-                      icon: Icons.fact_check_outlined,
-                      text: 'Ask for details only the owner knows.'),
-                  SizedBox(height: 12),
-                  _GuidelineRow(
-                      icon: Icons.lock_outline,
-                      text: 'Never post serial or ID numbers publicly.'),
-                ])),
-            const SizedBox(height: 18),
-            OutlinedButton.icon(
-                onPressed: _contactSupport,
-                icon: const Icon(Icons.support_agent_rounded),
-                label: const Text('Contact Campus Support Desk')),
-          ]),
+                    _GuidelineRow(
+                        icon: Icons.place_outlined,
+                        text: 'Meet in a public campus place.'),
+                    SizedBox(height: 11),
+                    _GuidelineRow(
+                        icon: Icons.fact_check_outlined,
+                        text: 'Ask for details only the owner knows.'),
+                    SizedBox(height: 11),
+                    _GuidelineRow(
+                        icon: Icons.lock_outline,
+                        text: 'Never post serial or ID numbers publicly.'),
+                  ]),
+                ),
+                const SizedBox(height: 10),
+                _guestCard(
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: _contactSupport,
+                    child: const Row(children: [
+                      Icon(Icons.support_agent_rounded,
+                          color: AppColors.temuCyan, size: 20),
+                      SizedBox(width: 10),
+                      Expanded(
+                        child: Text('Contact Campus Support Desk',
+                            style: TextStyle(
+                                color: AppColors.temuNavy,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 12)),
+                      ),
+                      Icon(Icons.chevron_right_rounded,
+                          color: AppColors.slate, size: 20),
+                    ]),
+                  ),
+                ),
+              ]),
         ),
       ],
     );

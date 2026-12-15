@@ -10,7 +10,7 @@ const handoverPoints = <String, String>{
   'reception': 'Administration reception',
 };
 
-Future<void> requestHandover(BuildContext context, Report report) async {
+Future<void> showOwnershipClaimForm(BuildContext context, Report report) async {
   await showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -74,11 +74,13 @@ class _ClaimSheetState extends State<_ClaimSheet> {
         child: FutureBuilder<List<String>>(
           future: questions,
           builder: (context, snapshot) {
-            if (!snapshot.hasData)
+            if (!snapshot.hasData) {
               return const Center(child: CircularProgressIndicator());
-            if (snapshot.data!.length != 3)
+            }
+            if (snapshot.data!.length != 3) {
               return const Text(
                   'The item holder has not set up ownership questions yet.');
+            }
             return SingleChildScrollView(
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,

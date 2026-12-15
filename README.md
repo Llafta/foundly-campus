@@ -9,12 +9,12 @@ Foundly Campus is a campus lost-and-found Android app for reporting lost or foun
 - Email and password account registration and sign-in.
 - Create and browse lost/found reports with category, description, and location.
 - Candidate matching between lost and found reports.
-- In-app match and handover request/response notifications.
+- In-app match and claim notifications.
 - Private verification details stored separately from public report details.
 - Local SQLite and SharedPreferences support for local history/cache and offline inbox features.
-- Offline nearby messaging, speech-to-text/text-to-speech, location, camera and on-device image labeling support.
+- Speech-to-text report drafts, report Read Aloud controls, optional new-match voice alerts, location, camera, and on-device image labeling support.
 
-Photo upload to Firebase Storage, push notifications/FCM, chat, and AI image matching are not implemented.
+Photo upload to Firebase Storage, push notifications/FCM, chat, and server-side/AI matching are not implemented. QR handover is tied to an approved claim; a report cannot be resolved through a direct status action.
 
 ## Technology
 
@@ -42,11 +42,13 @@ The Profile screen's **Contact support** action opens the device email app via a
 
 The Create Account form in `lib/screens/auth_screen.dart` includes a functional Student/Staff radio group, defaulting to Student. The selected role is passed through the repository sign-up method and saved as `role` in the Firebase user profile. Sign-in does not display or use this selection. Demo account credentials and sign-in behavior remain unchanged.
 
-## Testing and release build
+## Testing and debug build
 
-- `flutter analyze`: completed successfully with **No issues found**.
-- Flutter tests are available under `test/`; run them with `flutter test`. Test execution results are not claimed here.
-- The release APK was successfully built and tested on an Android emulator.
+- `flutter analyze --no-pub`: completed successfully with **No issues found** on 14 December 2026.
+- `flutter test --no-pub --reporter expanded`: **36 tests passed** on 14 December 2026, including Guest Home and Lost/Found form layouts at 320px.
+- `flutter build apk --debug --no-pub`: completed successfully on 14 December 2026.
+- The debug APK was installed and launched on an Android 17/API 37 emulator; the Guest Home feed was visually inspected. This does not verify every feature flow.
+- Firestore rules were not tested with an emulator in this run; no rules were deployed.
 
 ## Project structure
 
@@ -98,14 +100,14 @@ The app starts in the mode set by `lib/config.dart`. Demo mode does not require 
 
 ### Configure Firebase mode
 
-1. Create or select the Firebase project intended for this app.
+1. Select the approved Firebase project `campus-shuttle-7f64c`.
 2. Register the Android application package and configure Firebase Authentication Email/Password.
 3. Configure Firestore and review/deploy `firestore.rules` for that project.
 4. Generate/update FlutterFire configuration and Android `google-services.json`.
 5. Set `kUseFirebase = true` in `lib/config.dart`.
 6. Run `flutter pub get`, then launch with `flutter run`.
 
-Keep service-account credentials and signing keys private. Do not commit local SDK configuration or private signing files.
+Keep service-account credentials and signing keys private. Do not commit local SDK configuration or private signing files. See `docs/FIREBASE_SETUP.md` for the project-specific setup guide; review and deploy rules only through the authorized project owner workflow.
 
 ### Build a release APK
 

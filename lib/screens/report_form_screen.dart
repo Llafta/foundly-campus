@@ -120,9 +120,10 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
     if (!mounted) return;
     setState(() {
       _listening = ok;
-      if (!ok)
+      if (!ok) {
         _toolMsg =
             'Microphone or speech service is not available (check the permission).';
+      }
     });
   }
 
@@ -240,8 +241,9 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
     super.initState();
     _type = widget.initialType;
     if (widget.initialTitle != null) _title.text = widget.initialTitle!;
-    if (widget.initialDescription != null)
+    if (widget.initialDescription != null) {
       _desc.text = widget.initialDescription!;
+    }
     if (widget.initialCategory != null &&
         kCategories.contains(widget.initialCategory)) {
       _category = widget.initialCategory;
@@ -409,20 +411,7 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
           color: const Color(0xFF0B2545),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        centerTitle: true,
-        title: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Image.asset('assets/images/temu_symbol.png', width: 30, height: 30),
-            const SizedBox(width: 7),
-            const Text('TEMU',
-                style: TextStyle(
-                    color: Color(0xFF0B2545),
-                    fontSize: 19,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 1)),
-          ],
-        ),
+        title: const Text('New report'),
       ),
       body: SafeArea(
         child: Form(
@@ -437,19 +426,16 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('Report a',
-                            style: TextStyle(
-                                color: Color(0xFF0B2545),
-                                fontSize: 30,
-                                fontWeight: FontWeight.w900)),
                         Text(
-                          _type == ReportType.lost ? 'Lost Item' : 'Found Item',
+                          _type == ReportType.lost
+                              ? 'Report a lost item'
+                              : 'Report a found item',
                           style: TextStyle(
                             color: _type == ReportType.lost
-                                ? const Color(0xFF0096FF)
-                                : const Color(0xFFEAB308),
-                            fontSize: 30,
-                            fontWeight: FontWeight.w900,
+                                ? AppColors.lostFg
+                                : AppColors.foundFg,
+                            fontSize: 24,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -458,48 +444,16 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
                               ? 'Tell us a little about what went missing so we can help you find it.'
                               : 'Tell us a little about what you found so we can help reunite it.',
                           style: const TextStyle(
-                              color: Color(0xFF52637A),
+                              color: AppColors.slate,
                               fontSize: 14,
-                              height: 1.4),
+                              height: 1.45),
                         ),
-                      ],
-                    ),
-                  ),
-                  SizedBox(
-                    width: 112,
-                    height: 120,
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        Container(
-                          width: 104,
-                          height: 90,
-                          decoration: BoxDecoration(
-                            color: _type == ReportType.lost
-                                ? const Color(0xFFD6EFFF)
-                                : const Color(0xFFFFF4CC),
-                            borderRadius:
-                                const BorderRadius.all(Radius.circular(48)),
-                          ),
-                        ),
-                        Image.asset(
-                          _type == ReportType.lost
-                              ? 'assets/mascot/Penguin2_002_r1_c2.png'
-                              : 'assets/mascot/Penguin2_009_r3_c3.png',
-                          height: 112,
-                          fit: BoxFit.contain,
-                        ),
-                        const Positioned(
-                            right: 0,
-                            top: 8,
-                            child: Icon(Icons.auto_awesome,
-                                color: Color(0xFFEAB308), size: 18)),
                       ],
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 16),
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
@@ -552,11 +506,13 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
                               ? const Color(0xFF0096FF)
                               : const Color(0xFFEAB308)),
                       const SizedBox(width: 8),
-                      const Text('Add Evidence',
-                          style: TextStyle(
-                              color: Color(0xFF0B2545),
-                              fontSize: 18,
-                              fontWeight: FontWeight.w800)),
+                      const Expanded(
+                        child: Text('Item evidence',
+                            style: TextStyle(
+                                color: Color(0xFF0B2545),
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800)),
+                      ),
                     ]),
                     const SizedBox(height: 4),
                     const Text('Help others recognize the item.',
@@ -586,16 +542,19 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
                                     ? const Color(0xFF0096FF)
                                     : const Color(0xFFEAB308)),
                             const SizedBox(width: 8),
-                            const Text('Item Information',
-                                style: TextStyle(
-                                    color: Color(0xFF0B2545),
-                                    fontSize: 17,
-                                    fontWeight: FontWeight.w800)),
+                            const Expanded(
+                              child: Text('Item information',
+                                  style: TextStyle(
+                                      color: Color(0xFF0B2545),
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.w800)),
+                            ),
                           ]),
                           const SizedBox(height: 14),
                           _sectionTitle('Category', required: true),
                           const SizedBox(height: 8),
                           DropdownButtonFormField<String>(
+                            isExpanded: true,
                             initialValue: _category,
                             decoration:
                                 _dropdownDecoration(Icons.category_outlined),
@@ -656,14 +615,16 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
                                     ? const Color(0xFF0096FF)
                                     : const Color(0xFFEAB308)),
                             const SizedBox(width: 8),
-                            Text(
-                                _type == ReportType.lost
-                                    ? 'Loss Details'
-                                    : 'Found Details',
-                                style: const TextStyle(
-                                    color: Color(0xFF0B2545),
-                                    fontSize: 17,
-                                    fontWeight: FontWeight.w800)),
+                            Expanded(
+                              child: Text(
+                                  _type == ReportType.lost
+                                      ? 'Loss details'
+                                      : 'Found details',
+                                  style: const TextStyle(
+                                      color: Color(0xFF0B2545),
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.w800)),
+                            ),
                           ]),
                           const SizedBox(height: 14),
                           _sectionTitle(
@@ -673,6 +634,7 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
                               required: true),
                           const SizedBox(height: 8),
                           DropdownButtonFormField<String>(
+                            isExpanded: true,
                             initialValue: _location,
                             decoration:
                                 _dropdownDecoration(Icons.place_outlined),
@@ -713,51 +675,51 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
                       maxLines: 3,
                       helperText: 'Suggest a safe, public place.',
                     ),
-                    const SizedBox(height: 34),
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFFF4CC),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                            color: const Color(0xFFEAB308)
-                                .withValues(alpha: 0.45)),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          const Text('Ownership check',
+                    if (_type == ReportType.found) ...[
+                      const SizedBox(height: 24),
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const Text('Ownership check',
+                                style: TextStyle(
+                                    color: AppColors.darkNavy,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700)),
+                            const SizedBox(height: 6),
+                            const Text(
+                              'Add three details only the owner can confirm. Your answers stay private.',
                               style: TextStyle(
-                                  color: Color(0xFF0B2545),
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w800)),
-                          const SizedBox(height: 6),
-                          Text(
-                            'Add three questions about details only the owner would know. Answers stay private; claimants see the questions only.',
-                            style: const TextStyle(
-                                color: Color(0xFF475569),
-                                fontSize: 13,
-                                height: 1.4),
-                          ),
-                          const SizedBox(height: 10),
-                          for (var i = 0; i < 3; i++) ...[
-                            _minimalField(
-                                controller: _verificationQuestions[i],
-                                hint: 'Question ${i + 1}',
-                                icon: Icons.help_outline,
-                                maxLength: 100,
-                                maxLines: 1),
-                            const SizedBox(height: 8),
-                            _minimalField(
-                                controller: _verificationAnswers[i],
-                                hint: 'Private answer ${i + 1}',
-                                icon: Icons.lock_outline,
-                                maxLength: 100,
-                                maxLines: 1),
+                                  color: AppColors.slate,
+                                  fontSize: 13,
+                                  height: 1.4),
+                            ),
+                            const SizedBox(height: 10),
+                            for (var i = 0; i < 3; i++) ...[
+                              _minimalField(
+                                  controller: _verificationQuestions[i],
+                                  hint: 'Question ${i + 1}',
+                                  icon: Icons.help_outline,
+                                  maxLength: 100,
+                                  maxLines: 1),
+                              const SizedBox(height: 8),
+                              _minimalField(
+                                  controller: _verificationAnswers[i],
+                                  hint: 'Private answer ${i + 1}',
+                                  icon: Icons.lock_outline,
+                                  maxLength: 100,
+                                  maxLines: 1),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
-                    ),
+                    ],
                     if (_error != null)
                       Padding(
                         padding: const EdgeInsets.only(
@@ -777,9 +739,7 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
                       child: FilledButton.icon(
                         onPressed: _saving ? null : _submit,
                         style: FilledButton.styleFrom(
-                          backgroundColor: _type == ReportType.lost
-                              ? const Color(0xFF0B2545)
-                              : const Color(0xFFEAB308),
+                          backgroundColor: AppColors.darkNavy,
                           disabledBackgroundColor: AppColors.navy.withValues(
                             alpha: 0.5,
                           ),
@@ -807,9 +767,7 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
-                            color: _type == ReportType.lost
-                                ? Colors.white
-                                : const Color(0xFF0B2545),
+                            color: Colors.white,
                           ),
                         ),
                       ),

@@ -1,6 +1,8 @@
 class NotificationType {
   static const match = 'MATCH';
+  // Retained for displaying historical read-only notifications only.
   static const claim = 'CLAIM';
+  // Retained for existing historical responses; claims now use claims/{id}.
   static const response = 'RESPONSE';
   static const claimNew = 'CLAIM_NEW';
 }

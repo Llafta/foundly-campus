@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_core/firebase_core.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
@@ -17,9 +19,8 @@ import 'widgets/common.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // Local memory (SQLite + SharedPreferences) and voice. Both are failure-safe.
+  // Local memory (SQLite + SharedPreferences) is needed by repositories.
   await LocalStore.instance.init();
-  await TtsService.instance.init();
   try {
     if (kUseFirebase) {
       await Firebase.initializeApp(
@@ -51,6 +52,9 @@ Future<void> main() async {
     return;
   }
   runApp(const FoundlyApp());
+  // A device's speech engine may take several seconds to connect. Start it
+  // after the first frame so optional voice support cannot hold up app launch.
+  unawaited(TtsService.instance.init());
 }
 
 class FoundlyApp extends StatelessWidget {

@@ -43,6 +43,7 @@ abstract class Repository {
   Future<void> signUp(String name, String email, String password,
       {String role = 'Student'});
   Future<void> signIn(String email, String password);
+  Future<void> sendPasswordResetEmail(String email);
   Future<void> signOut();
 
   // --- Reports ---
@@ -73,21 +74,6 @@ abstract class Repository {
   Stream<List<AppNotification>> watchNotifications();
   Future<void> markRead(String notificationId);
   Future<void> markAllRead(List<String> notificationIds);
-
-  // --- Handover requests ---
-
-  /// Sends a request to the owner of a report.
-  Future<void> sendHandoverRequest(Report target, String message);
-
-  /// Watches incoming handover requests for a specific report.
-  Stream<List<AppNotification>> watchHandoverRequests(String reportId);
-
-  /// Accepts or declines an incoming handover request.
-  /// The requester will receive a response notification.
-  Future<void> respondToHandoverRequest(
-    AppNotification request,
-    bool accepted,
-  );
 }
 
 class OwnershipClaim {

@@ -46,9 +46,8 @@ class FirebaseRepository implements Repository {
         password: password,
       );
 
-      await cred.user!.updateDisplayName(name.trim());
-
       try {
+        await cred.user!.updateDisplayName(name.trim());
         await _db.collection('users').doc(cred.user!.uid).set({
           'name': name.trim(),
           'email': email.trim(),
@@ -56,7 +55,16 @@ class FirebaseRepository implements Repository {
           'role': role,
         });
       } catch (_) {
-        // Profile document is optional; do not block sign-up.
+        // Best-effort rollback. If deletion fails, sign out and make the
+        // partial account state explicit so the user can retry sign-in.
+        try {
+          await cred.user?.delete();
+        } catch (_) {
+          await _auth.signOut();
+        }
+        throw RepoException(
+          'Account setup could not be completed. If you can sign in, retry or contact campus support.',
+        );
       }
     } on FirebaseAuthException catch (e) {
       throw RepoException(_authMessage(e.code));
@@ -72,6 +80,25 @@ class FirebaseRepository implements Repository {
       );
     } on FirebaseAuthException catch (e) {
       throw RepoException(_authMessage(e.code));
+    }
+  }
+
+  @override
+  Future<void> sendPasswordResetEmail(String email) async {
+    final normalizedEmail = email.trim();
+    if (normalizedEmail.isEmpty) {
+      throw RepoException('Enter your campus email first.');
+    }
+    try {
+      await _auth.sendPasswordResetEmail(email: normalizedEmail);
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'user-not-found') {
+        // Keep the response generic to avoid revealing registered addresses.
+        return;
+      }
+      throw RepoException(_authMessage(e.code));
+    } catch (_) {
+      throw RepoException('Could not send the reset email. Please try again.');
     }
   }
 
@@ -130,6 +157,7 @@ class FirebaseRepository implements Repository {
       location: (m['location'] ?? '') as String,
       eventTime: _ts(m['eventTime']),
       status: (m['status'] ?? ReportStatus.open) as String,
+      activeClaimId: (m['activeClaimId'] ?? '') as String,
       handoverNote: (m['handoverNote'] ?? '') as String,
       createdAt: _ts(m['createdAt']),
       lat: (m['lat'] as num?)?.toDouble(),
@@ -232,6 +260,14 @@ class FirebaseRepository implements Repository {
               verificationAnswers.length == 3)
             'answers':
                 verificationAnswers.map((v) => v.trim().toLowerCase()).toList(),
+        });
+      }
+
+      if (r.type == ReportType.found &&
+          verificationQuestions.length == 3 &&
+          verificationAnswers.length == 3) {
+        batch.set(ref.collection('public').doc('verification'), {
+          'questions': verificationQuestions.map((v) => v.trim()).toList(),
         });
       }
 
@@ -449,10 +485,29 @@ class FirebaseRepository implements Repository {
 
   @override
   Future<void> updateStatus(String reportId, String newStatus) async {
+    if (newStatus == ReportStatus.resolved) {
+      throw RepoException(
+          'Complete an approved QR handover to resolve this report.');
+    }
+    if (newStatus == ReportStatus.matched) {
+      throw RepoException('Verify an ownership claim to match this report.');
+    }
     try {
-      await _db.collection('reports').doc(reportId).update({
+      final reportRef = _db.collection('reports').doc(reportId);
+      if (newStatus == ReportStatus.open) {
+        final current = await reportRef.get();
+        final data = current.data();
+        if (data?['status'] == ReportStatus.matched &&
+            ((data?['activeClaimId'] as String?) ?? '').isNotEmpty) {
+          throw RepoException(
+              'This report cannot be reopened while a verified claim is active.');
+        }
+      }
+      await reportRef.update({
         'status': newStatus,
       });
+    } on RepoException {
+      rethrow;
     } on FirebaseException catch (e) {
       throw RepoException(_fbMessage(e));
     }
@@ -497,14 +552,33 @@ class FirebaseRepository implements Repository {
     if (user == null) return const [];
     try {
       final report = await _db.collection('reports').doc(reportId).get();
-      if (report.data()?['ownerUid'] != user.uid) return const [];
-      final doc = await _db
-          .collection('reports')
-          .doc(reportId)
-          .collection('private')
-          .doc('info')
-          .get();
-      return List<String>.from(doc.data()?['questions'] ?? const []);
+      final data = report.data();
+      if (data == null || data['type'] != ReportType.found) {
+        return const [];
+      }
+
+      final reportRef = _db.collection('reports').doc(reportId);
+      final publicRef = reportRef.collection('public').doc('verification');
+      final publicQuestions = await publicRef.get();
+      if (publicQuestions.exists) {
+        return List<String>.from(
+            publicQuestions.data()?['questions'] ?? const []);
+      }
+
+      // Older reports stored both prompts and answers in the owner-only doc.
+      // Publish only the non-sensitive prompts when their owner opens details,
+      // so existing OPEN/MATCHED reports can continue accepting claims safely.
+      if (data['ownerUid'] != user.uid) return const [];
+      final privateInfo =
+          await reportRef.collection('private').doc('info').get();
+      final legacyQuestions =
+          List<String>.from(privateInfo.data()?['questions'] ?? const []);
+      if (legacyQuestions.length != 3) return const [];
+      if (data['status'] == ReportStatus.open ||
+          data['status'] == ReportStatus.matched) {
+        await publicRef.set({'questions': legacyQuestions});
+      }
+      return legacyQuestions;
     } on FirebaseException catch (e) {
       throw RepoException(_fbMessage(e));
     }
@@ -517,7 +591,9 @@ class FirebaseRepository implements Repository {
     try {
       if ((await _db.collection('reports').doc(reportId).get())
               .data()?['ownerUid'] !=
-          user.uid) return const [];
+          user.uid) {
+        return const [];
+      }
       final d = await _db
           .collection('reports')
           .doc(reportId)
@@ -535,18 +611,25 @@ class FirebaseRepository implements Repository {
       String reportId, List<String> questions, List<String> answers) async {
     if (questions.length != 3 ||
         answers.length != 3 ||
-        [...questions, ...answers].any((v) => v.trim().isEmpty))
+        [...questions, ...answers]
+            .any((v) => v.trim().isEmpty || v.trim().length > 100)) {
       throw RepoException('Add three private questions and answers.');
+    }
     try {
-      await _db
-          .collection('reports')
-          .doc(reportId)
-          .collection('private')
-          .doc('info')
-          .set({
+      final reportRef = _db.collection('reports').doc(reportId);
+      final batch = _db.batch();
+      batch.set(
+        reportRef.collection('private').doc('info'),
+        {
+          'questions': questions.map((v) => v.trim()).toList(),
+          'answers': answers.map((v) => v.trim().toLowerCase()).toList(),
+        },
+        SetOptions(merge: true),
+      );
+      batch.set(reportRef.collection('public').doc('verification'), {
         'questions': questions.map((v) => v.trim()).toList(),
-        'answers': answers.map((v) => v.trim().toLowerCase()).toList()
-      }, SetOptions(merge: true));
+      });
+      await batch.commit();
     } on FirebaseException catch (e) {
       throw RepoException(_fbMessage(e));
     }
@@ -596,15 +679,33 @@ class FirebaseRepository implements Repository {
   Future<String> submitClaim(
       Report report, List<String> answers, String dropPointId) async {
     final user = currentUser;
-    if (user == null || report.ownerUid == user.uid || answers.length != 3)
+    if (user == null ||
+        report.ownerUid == user.uid ||
+        report.type != ReportType.found ||
+        report.status != ReportStatus.open ||
+        answers.length != 3 ||
+        answers.any(
+            (answer) => answer.trim().isEmpty || answer.trim().length > 100) ||
+        !const {'security', 'library', 'reception'}.contains(dropPointId)) {
       throw RepoException('This claim cannot be submitted.');
+    }
     final ref = _db.collection('claims').doc('${report.id}_${user.uid}');
     try {
       await _db.runTransaction((tx) async {
-        if ((await tx.get(ref)).exists)
+        final reportSnap =
+            await tx.get(_db.collection('reports').doc(report.id));
+        final reportData = reportSnap.data();
+        if (reportData == null ||
+            reportData['type'] != ReportType.found ||
+            reportData['status'] != ReportStatus.open ||
+            reportData['ownerUid'] == user.uid) {
+          throw RepoException('Only open found reports can be claimed.');
+        }
+        if ((await tx.get(ref)).exists) {
           throw RepoException('You already submitted a claim.');
+        }
         tx.set(ref, {
-          'reportId': report.id,
+          'reportId': reportSnap.id,
           'claimantUid': user.uid,
           'claimantName': user.name,
           'answers': answers.map((v) => v.trim()).toList(),
@@ -643,22 +744,35 @@ class FirebaseRepository implements Repository {
   Future<void> reviewClaim(String claimId, bool accepted, int score) async {
     final user = currentUser;
     if (user == null) throw RepoException('Please sign in first.');
+    if (score < 0 || score > 3) {
+      throw RepoException('Verification score must be between 0 and 3.');
+    }
     final claimRef = _db.collection('claims').doc(claimId);
     try {
       await _db.runTransaction((tx) async {
         final claim = await tx.get(claimRef);
-        if (!claim.exists || claim.data()?['status'] != ClaimStatus.submitted)
+        if (!claim.exists || claim.data()?['status'] != ClaimStatus.submitted) {
           throw RepoException('This claim can no longer be reviewed.');
+        }
         final rid = claim.data()!['reportId'] as String;
         final reportRef = _db.collection('reports').doc(rid);
         final report = await tx.get(reportRef);
-        if (report.data()?['ownerUid'] != user.uid)
+        if (report.data()?['ownerUid'] != user.uid) {
           throw RepoException('Only the report owner can review this claim.');
+        }
+        if (accepted &&
+            (report.data()?['type'] != ReportType.found ||
+                report.data()?['status'] != ReportStatus.open ||
+                ((report.data()?['activeClaimId'] as String?) ?? '')
+                    .isNotEmpty)) {
+          throw RepoException('This report already has an active claim.');
+        }
         final status = accepted ? ClaimStatus.verified : ClaimStatus.rejected;
         tx.update(claimRef, {'status': status, 'score': score});
-        if (accepted)
+        if (accepted) {
           tx.update(reportRef,
               {'status': ReportStatus.matched, 'activeClaimId': claimId});
+        }
       });
     } on FirebaseException catch (e) {
       throw RepoException(_fbMessage(e));
@@ -672,13 +786,26 @@ class FirebaseRepository implements Repository {
     final claimRef = _db.collection('claims').doc(claimId);
     final claim = await claimRef.get();
     final d = claim.data();
-    if (d?['status'] != ClaimStatus.verified)
+    if (d?['status'] != ClaimStatus.verified) {
       throw RepoException('Verify the claim before preparing handover.');
+    }
     final reportRef = _db.collection('reports').doc(d!['reportId'] as String);
     final report = await reportRef.get();
-    if (report.data()?['ownerUid'] != user.uid)
+    if (report.data()?['ownerUid'] != user.uid) {
       throw RepoException('Only the item holder can create the QR code.');
+    }
+    if ((report.data()?['activeClaimId'] as String?) != claimId) {
+      throw RepoException('Only the verified active claim can be handed over.');
+    }
     final tokenRef = reportRef.collection('private').doc('handover_$claimId');
+    final existing = await tokenRef.get();
+    final existingToken = existing.data()?['token'] as String?;
+    if (existing.exists && existing.data()?['used'] == true) {
+      throw RepoException('This handover code is invalid or already used.');
+    }
+    if (existingToken != null && existingToken.length == 48) {
+      return existingToken;
+    }
     final token = List.generate(
             24,
             (_) =>
@@ -691,10 +818,37 @@ class FirebaseRepository implements Repository {
   @override
   Future<void> scanHandoverToken(String claimId, String token) async {
     try {
-      await _db
-          .collection('claims')
-          .doc(claimId)
+      final claimRef = _db.collection('claims').doc(claimId);
+      final claim = await claimRef.get();
+      final d = claim.data();
+      if (d == null ||
+          d['claimantUid'] != currentUser?.uid ||
+          d['status'] != ClaimStatus.verified) {
+        throw RepoException('This QR is invalid or expired.');
+      }
+      final rid = d['reportId'] as String;
+      final report = await _db.collection('reports').doc(rid).get();
+      if ((report.data()?['activeClaimId'] as String?) != claimId) {
+        throw RepoException('This QR is invalid or expired.');
+      }
+      // Validate token against the stored one-time token before writing.
+      // The Firestore rule enforces the same check server-side, but a
+      // client-side check surfaces a clear error without a round-trip rejection.
+      final tokenDoc = await _db
+          .collection('reports')
+          .doc(rid)
+          .collection('private')
+          .doc('handover_$claimId')
+          .get();
+      final stored = tokenDoc.data()?['token'] as String?;
+      final used = tokenDoc.data()?['used'] as bool? ?? false;
+      if (stored == null || stored != token || used) {
+        throw RepoException('This QR is invalid or expired.');
+      }
+      await claimRef
           .update({'scannedToken': token, 'status': ClaimStatus.scanned});
+    } on RepoException {
+      rethrow;
     } on FirebaseException catch (e) {
       throw RepoException(_fbMessage(e));
     }
@@ -708,20 +862,27 @@ class FirebaseRepository implements Repository {
     try {
       await _db.runTransaction((tx) async {
         final claim = await tx.get(claimRef);
-        if (!claim.exists || claim.data()?['status'] != ClaimStatus.scanned)
+        if (!claim.exists || claim.data()?['status'] != ClaimStatus.scanned) {
           throw RepoException(
               'Scan the one-time QR code before completing handover.');
+        }
         final d = claim.data()!;
         final reportRef = _db.collection('reports').doc(d['reportId']);
         final report = await tx.get(reportRef);
-        if (report.data()?['ownerUid'] != user.uid)
+        if (report.data()?['ownerUid'] != user.uid) {
           throw RepoException('Only the item holder can confirm handover.');
+        }
+        if ((report.data()?['activeClaimId'] as String?) != claimId) {
+          throw RepoException(
+              'Only the verified active claim can be handed over.');
+        }
         final tokenRef =
             reportRef.collection('private').doc('handover_$claimId');
         final token = await tx.get(tokenRef);
         if (token.data()?['used'] == true ||
-            token.data()?['token'] != d['scannedToken'])
+            token.data()?['token'] != d['scannedToken']) {
           throw RepoException('This handover code is invalid or already used.');
+        }
         tx.update(tokenRef, {'used': true});
         tx.update(claimRef, {
           'status': ClaimStatus.completed,
@@ -788,7 +949,9 @@ class FirebaseRepository implements Repository {
       final ref = _db.collection('notifications').doc(id);
       final snapshot = await ref.get();
       if (!snapshot.exists ||
-          snapshot.data()?['type'] == NotificationType.claim) return;
+          snapshot.data()?['type'] == NotificationType.claim) {
+        return;
+      }
       await ref.update({'read': true});
     } on FirebaseException catch (e) {
       throw RepoException(_fbMessage(e));
@@ -799,176 +962,6 @@ class FirebaseRepository implements Repository {
   Future<void> markAllRead(List<String> ids) async {
     for (final id in ids) {
       await markRead(id);
-    }
-  }
-
-  // ---------------- Handover Requests ----------------
-
-  @override
-  Future<void> sendHandoverRequest(
-    Report target,
-    String message,
-  ) async {
-    final u = currentUser;
-
-    if (u == null) {
-      throw RepoException('Please sign in first.');
-    }
-
-    if (target.ownerUid == u.uid) {
-      throw RepoException('This is your own report.');
-    }
-
-    final nid = '${target.ownerUid}_claim_${target.id}_${u.uid}';
-
-    try {
-      await _db.collection('notifications').doc(nid).set({
-        'recipientUid': target.ownerUid,
-        'fromUid': u.uid,
-        'fromName': u.name,
-        'fromEmail': u.email,
-        'type': NotificationType.claim,
-        'title': target.isLost
-            ? 'Someone may have found your item'
-            : 'Someone says this item is theirs',
-        'body': message.trim(),
-        'reportId': target.id,
-        'otherReportId': '',
-        'score': 0,
-        'read': false,
-        'claimStatus': ClaimStatus.pending,
-        'createdAt': FieldValue.serverTimestamp(),
-      });
-    } on FirebaseException catch (e) {
-      if (e.code == 'permission-denied') {
-        throw RepoException(
-          'You already sent a request for this report.',
-        );
-      }
-
-      throw RepoException(_fbMessage(e));
-    }
-  }
-
-  @override
-  Stream<List<AppNotification>> watchHandoverRequests(String reportId) {
-    final u = currentUser;
-
-    if (u == null) {
-      return Stream.value(const <AppNotification>[]);
-    }
-
-    return _db
-        .collection('notifications')
-        .where('recipientUid', isEqualTo: u.uid)
-        .where('reportId', isEqualTo: reportId)
-        .where('type', isEqualTo: NotificationType.claim)
-        .snapshots()
-        .map((s) {
-      final requests = s.docs.map(_notificationFromDoc).toList();
-
-      requests.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-
-      return requests;
-    });
-  }
-
-  @override
-  Future<void> respondToHandoverRequest(
-    AppNotification request,
-    bool accepted,
-  ) async {
-    final u = currentUser;
-
-    if (u == null) {
-      throw RepoException('Please sign in first.');
-    }
-
-    final requestRef = _db.collection('notifications').doc(request.id);
-
-    final reportRef = _db.collection('reports').doc(request.reportId);
-
-    final responseRef =
-        _db.collection('notifications').doc('${request.id}_response');
-
-    try {
-      await _db.runTransaction((transaction) async {
-        final requestSnapshot = await transaction.get(requestRef);
-        final reportSnapshot = await transaction.get(reportRef);
-        final responseSnapshot = await transaction.get(responseRef);
-
-        if (!requestSnapshot.exists) {
-          throw RepoException('Handover request not found.');
-        }
-
-        final data = requestSnapshot.data()!;
-
-        if (data['type'] != NotificationType.claim) {
-          throw RepoException('This is not a handover request.');
-        }
-
-        if (data['recipientUid'] != u.uid) {
-          throw RepoException(
-            'Only the report owner can respond to this request.',
-          );
-        }
-
-        if (!reportSnapshot.exists ||
-            reportSnapshot.data()?['ownerUid'] != u.uid) {
-          throw RepoException('Report not found or access denied.');
-        }
-
-        final currentStatus =
-            (data['claimStatus'] ?? ClaimStatus.pending) as String;
-
-        if (currentStatus != ClaimStatus.pending) {
-          throw RepoException(
-            'This request has already been processed.',
-          );
-        }
-
-        if (responseSnapshot.exists) {
-          throw RepoException(
-            'A response has already been sent for this request.',
-          );
-        }
-
-        final newStatus =
-            accepted ? ClaimStatus.accepted : ClaimStatus.declined;
-
-        final responseTitle = accepted
-            ? 'Your handover request was accepted'
-            : 'Your handover request was declined';
-
-        final responseBody = accepted
-            ? '${u.name} accepted your request. You can now contact the owner to arrange a safe handover.'
-            : '${u.name} declined your handover request.';
-
-        transaction.update(requestRef, {
-          'claimStatus': newStatus,
-          'read': true,
-        });
-
-        transaction.set(responseRef, {
-          'recipientUid': data['fromUid'],
-          'fromUid': u.uid,
-          'fromName': u.name,
-          'fromEmail': u.email,
-          'type': NotificationType.response,
-          'title': responseTitle,
-          'body': responseBody,
-          'reportId': request.reportId,
-          'otherReportId': request.id,
-          'score': 0,
-          'read': false,
-          'claimStatus': newStatus,
-          'createdAt': FieldValue.serverTimestamp(),
-        });
-      });
-    } on RepoException {
-      rethrow;
-    } on FirebaseException catch (e) {
-      throw RepoException(_fbMessage(e));
     }
   }
 }

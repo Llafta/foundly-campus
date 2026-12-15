@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../config.dart';
@@ -6,7 +8,9 @@ import '../models/report.dart';
 import '../services/location_service.dart';
 import '../services/local_store.dart';
 import '../services/matching.dart';
+import '../services/new_match_notification_tracker.dart';
 import '../services/repository.dart';
+import '../services/tts_service.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/report_card.dart';
@@ -34,6 +38,25 @@ class _HomeScreenState extends State<HomeScreen> {
   // creates its OWN stream (demo-mode streams can only be listened to once).
   late final Stream<List<AppNotification>> _badgeStream =
       repo.watchNotifications();
+  final _matchNotificationTracker = NewMatchNotificationTracker();
+
+  void _announceNewMatches(
+    List<AppNotification> notifications,
+    BuildContext context,
+  ) {
+    final newMatches = _matchNotificationTracker.observe(notifications);
+    if (newMatches.isEmpty || widget.isGuest || _index != 0) return;
+    if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed ||
+        ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
+    final notification = newMatches.first;
+    unawaited(
+      TtsService.instance.speak(
+        '${notification.title}. ${notification.body}',
+      ),
+    );
+  }
 
   Future<void> _newReport(String type) async {
     final res = await Navigator.of(context).push<CreateResult>(
@@ -56,6 +79,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return StreamBuilder<List<AppNotification>>(
       stream: _badgeStream,
       builder: (context, snap) {
+        if (snap.hasData) _announceNewMatches(snap.data!, context);
         final unreadList = (snap.data ?? const <AppNotification>[])
             .where((n) => !n.read)
             .toList();
@@ -148,19 +172,30 @@ class _BottomBar extends StatelessWidget {
     return Expanded(
       child: InkWell(
         onTap: () => onTab(i),
-        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Badge(
-            isLabelVisible: badge > 0,
-            label: Text('$badge'),
-            child: Icon(sel ? activeIcon : icon, color: color),
-          ),
-          const SizedBox(height: 4),
-          Text(label,
-              style: TextStyle(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Badge(
+              isLabelVisible: badge > 0,
+              label: Text('$badge'),
+              child: Icon(sel ? activeIcon : icon, color: color),
+            ),
+            const SizedBox(height: 4),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                maxLines: 1,
+                softWrap: false,
+                style: TextStyle(
                   fontSize: 12,
                   fontWeight: sel ? FontWeight.w700 : FontWeight.w500,
-                  color: color)),
-        ]),
+                  color: color,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -168,7 +203,18 @@ class _BottomBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.paddingOf(context).bottom;
-    const navHeight = 80.0;
+    final reportLabelStyle = Theme.of(context).textTheme.bodyMedium!.copyWith(
+          fontSize: 12,
+          fontWeight: FontWeight.w800,
+          color: AppColors.darkNavy,
+        );
+    final reportLabelPainter = TextPainter(
+      text: TextSpan(text: 'Report', style: reportLabelStyle),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final requiredNavHeight = 56.0 + 2 + reportLabelPainter.height + 8;
+    final navHeight = requiredNavHeight > 80 ? requiredNavHeight : 80.0;
     const reportMenuHeight = 140.0;
     final expanded = reportMenuOpen;
     return SizedBox(
@@ -254,30 +300,35 @@ class _BottomBar extends StatelessWidget {
                       child: InkWell(
                         onTap: onToggleReportMenu,
                         child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              AnimatedRotation(
-                                turns: reportMenuOpen ? 0.125 : 0,
-                                duration: const Duration(milliseconds: 250),
-                                child: Container(
-                                  width: 56,
-                                  height: 56,
-                                  decoration: BoxDecoration(
-                                    color: AppColors.gold,
-                                    shape: BoxShape.circle,
-                                    boxShadow: AppColors.cardShadow,
-                                  ),
-                                  child: const Icon(Icons.add,
-                                      size: 32, color: AppColors.darkNavy),
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            AnimatedRotation(
+                              turns: reportMenuOpen ? 0.125 : 0,
+                              duration: const Duration(milliseconds: 250),
+                              child: Container(
+                                width: 56,
+                                height: 56,
+                                decoration: BoxDecoration(
+                                  color: AppColors.gold,
+                                  shape: BoxShape.circle,
+                                  boxShadow: AppColors.cardShadow,
                                 ),
+                                child: const Icon(Icons.add,
+                                    size: 32, color: AppColors.darkNavy),
                               ),
-                              const SizedBox(height: 2),
-                              const Text('Report',
-                                  style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w800,
-                                      color: AppColors.darkNavy)),
-                            ]),
+                            ),
+                            const SizedBox(height: 2),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                'Report',
+                                maxLines: 1,
+                                softWrap: false,
+                                style: reportLabelStyle,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                     _item(Icons.notifications_outlined, Icons.notifications,
@@ -447,115 +498,61 @@ class _ReportsTabState extends State<ReportsTab> {
   }
 
   Widget _header() {
-    final name = repo.currentUser?.name ?? 'Guest';
-    final landscape =
-        MediaQuery.orientationOf(context) == Orientation.landscape;
-    final searchField = TextField(
-      controller: _search,
-      onChanged: (_) => setState(() {}),
-      decoration: InputDecoration(
-        hintText: 'Search items or places',
-        prefixIcon: const Icon(Icons.search, color: AppColors.secondary),
-        filled: true,
-        fillColor: Colors.white,
-        isDense: true,
-        contentPadding: const EdgeInsets.symmetric(vertical: 9),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(18),
-          borderSide: const BorderSide(color: AppColors.border),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(18),
-          borderSide: const BorderSide(color: AppColors.darkNavy, width: 1.5),
-        ),
-      ),
-    );
-
-    final utilities = [
-      IconButton(
-        tooltip: 'Safety tips',
-        onPressed: _guidelines,
-        icon: const Icon(Icons.info_outline, color: AppColors.darkNavy),
-      ),
-      IconButton(
-        tooltip: 'Notifications',
-        onPressed: widget.onOpenAlerts,
-        icon: Badge(
-          isLabelVisible: widget.unread > 0,
-          label: Text('${widget.unread}'),
-          child: const Icon(Icons.notifications_outlined,
-              color: AppColors.darkNavy),
-        ),
-      ),
-      CircleAvatar(
-        radius: 17,
-        backgroundColor: AppColors.darkNavy,
-        child: Text(name.isEmpty ? '?' : name[0].toUpperCase(),
-            style: const TextStyle(color: Colors.white)),
-      ),
-    ];
-
     return Material(
       color: AppColors.offWhite,
       child: SafeArea(
         bottom: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 10, 10),
-          child: landscape
-              ? Row(
+          padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
+          child: Row(
+            children: [
+              Image.asset('assets/images/temu_launch_stitch_logo.png',
+                  width: 38, height: 38, fit: BoxFit.contain),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Image.asset('assets/images/temu_launch_stitch_logo.png',
-                        width: 34, height: 34, fit: BoxFit.contain),
-                    const SizedBox(width: 6),
-                    const Text('TEMU',
+                    Text('TEMU',
+                        style:
+                            AppText.display(size: 20, weight: FontWeight.w800)),
+                    const Text('Campus Lost & Found',
                         style: TextStyle(
-                            fontSize: 19,
-                            fontWeight: FontWeight.w900,
-                            color: AppColors.darkNavy)),
-                    const SizedBox(width: 12),
-                    Expanded(child: SizedBox(height: 42, child: searchField)),
-                    const SizedBox(width: 8),
-                    SizedBox(
-                      width: 220,
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(children: [
-                          _chip('All', 'ALL'),
-                          _chip('Lost', 'LOST'),
-                          _chip('Found', 'FOUND'),
-                          if (!widget.isGuest) ...[
-                            _chip('Nearby', 'NEAR'),
-                            _chip('My Reports', 'MINE'),
-                          ],
-                        ]),
-                      ),
-                    ),
-                    ...utilities,
-                  ],
-                )
-              : Row(
-                  children: [
-                    Image.asset('assets/images/temu_launch_stitch_logo.png',
-                        width: 38, height: 38, fit: BoxFit.contain),
-                    const SizedBox(width: 7),
-                    const Expanded(
-                      child: Text('TEMU',
-                          style: TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w900,
-                              color: AppColors.darkNavy,
-                              letterSpacing: 1)),
-                    ),
-                    IconButton(
-                      tooltip: 'Nearby / emergency mode',
-                      onPressed: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                              builder: (_) => const OfflineScreen())),
-                      icon: const Icon(Icons.radar, color: AppColors.darkNavy),
-                    ),
-                    ...utilities,
+                            color: AppColors.slate, fontSize: 12, height: 1.2)),
                   ],
                 ),
+              ),
+              IconButton(
+                tooltip: 'Safety tips',
+                onPressed: _guidelines,
+                icon: const Icon(Icons.info_outline, color: AppColors.darkNavy),
+              ),
+              IconButton(
+                tooltip: 'Notifications',
+                onPressed: widget.onOpenAlerts,
+                icon: Badge(
+                  isLabelVisible: widget.unread > 0,
+                  label: Text('${widget.unread}'),
+                  child: const Icon(Icons.notifications_outlined,
+                      color: AppColors.darkNavy),
+                ),
+              ),
+              PopupMenuButton<String>(
+                tooltip: 'Nearby tools',
+                icon: const Icon(Icons.more_horiz, color: AppColors.darkNavy),
+                onSelected: (value) {
+                  if (value == 'nearby') {
+                    Navigator.of(context).push(MaterialPageRoute(
+                        builder: (_) => const OfflineScreen()));
+                  }
+                },
+                itemBuilder: (context) => const [
+                  PopupMenuItem(value: 'nearby', child: Text('Nearby tools')),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -563,8 +560,7 @@ class _ReportsTabState extends State<ReportsTab> {
 
   Widget _chip(String label, String value) {
     final selected = _filter == value;
-    final activeColor =
-        value == 'ALL' ? AppColors.darkNavy : AppColors.secondary;
+    final activeColor = value == 'ALL' ? AppColors.darkNavy : AppColors.gold;
     return Padding(
       padding: const EdgeInsets.only(right: 8),
       child: ChoiceChip(
@@ -575,13 +571,165 @@ class _ReportsTabState extends State<ReportsTab> {
         labelStyle: TextStyle(
             fontSize: 13,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            color: selected ? Colors.white : AppColors.darkNavy),
+            color:
+                selected && value == 'ALL' ? Colors.white : AppColors.darkNavy),
         backgroundColor: Colors.white,
         selectedColor: activeColor,
         side: BorderSide(color: selected ? activeColor : AppColors.border),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       ),
+    );
+  }
+
+  Widget _searchAndFilters() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      child: Column(
+        children: [
+          SizedBox(
+            height: 48,
+            child: TextField(
+              controller: _search,
+              onChanged: (_) => setState(() {}),
+              textInputAction: TextInputAction.search,
+              decoration: InputDecoration(
+                hintText: 'Search items or places',
+                prefixIcon: const Icon(Icons.search, color: AppColors.darkNavy),
+                suffixIcon: _search.text.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: 'Clear search',
+                        onPressed: () {
+                          _search.clear();
+                          setState(() {});
+                        },
+                        icon: const Icon(Icons.close),
+                      ),
+                filled: true,
+                fillColor: Colors.white,
+                contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(color: AppColors.border),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide:
+                      const BorderSide(color: AppColors.darkNavy, width: 1.5),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 42,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                _chip('All', 'ALL'),
+                _chip('Lost', 'LOST'),
+                _chip('Found', 'FOUND'),
+                if (!widget.isGuest) ...[
+                  _chip('Nearby', 'NEAR'),
+                  _chip('My reports', 'MINE'),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _emptyState() {
+    final filtered = _search.text.isNotEmpty || _filter != 'ALL';
+    final title =
+        filtered ? 'No reports match these filters' : 'No campus reports yet';
+    final message = filtered
+        ? 'Try another search or clear the selected filters.'
+        : widget.isGuest
+            ? 'Sign in to report a lost or found item.'
+            : 'Report a lost or found item to start the campus feed.';
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(28, 48, 28, 64),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            filtered
+                ? Icons.filter_list_off_rounded
+                : Icons.inventory_2_outlined,
+            size: 40,
+            color: AppColors.slate,
+          ),
+          const SizedBox(height: 12),
+          Text(title,
+              textAlign: TextAlign.center,
+              style: AppText.display(size: 18, weight: FontWeight.w700)),
+          const SizedBox(height: 6),
+          Text(message,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: AppColors.slate, height: 1.45)),
+          if (filtered)
+            TextButton(
+              onPressed: () {
+                _search.clear();
+                setState(() => _filter = 'ALL');
+              },
+              child: const Text('Clear search and filters'),
+            )
+          else if (widget.isGuest && widget.onSignIn != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: OutlinedButton(
+                onPressed: () => widget.onSignIn!.call(false),
+                child: const Text('Sign in to report'),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _reportList(List<Report> reports, List<Report> mineOpen) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = constraints.maxWidth >= 760 ? 2 : 1;
+        if (columns == 1) {
+          return Column(
+            children: [
+              for (final report in reports)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+                  child: ReportCard(
+                    report: report,
+                    onSignIn: () => widget.onSignIn?.call(false),
+                    matchScore: Matcher.bestScore(report, mineOpen),
+                  ),
+                ),
+            ],
+          );
+        }
+        return GridView.builder(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: reports.length,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
+            childAspectRatio: 0.82,
+          ),
+          itemBuilder: (context, index) => ReportCard(
+            report: reports[index],
+            onSignIn: () => widget.onSignIn?.call(false),
+            matchScore: Matcher.bestScore(reports[index], mineOpen),
+          ),
+        );
+      },
     );
   }
 
@@ -594,11 +742,13 @@ class _ReportsTabState extends State<ReportsTab> {
         child: StreamBuilder<List<Report>>(
           stream: _stream,
           builder: (context, snap) {
-            if (snap.hasError)
+            if (snap.hasError) {
               return ErrorView(
                   message: 'Could not load reports.\n${snap.error}');
-            if (!snap.hasData)
+            }
+            if (!snap.hasData) {
               return const LoadingView(message: 'Loading reports...');
+            }
             final all = snap.data!;
             // Keep a copy in SQLite so the app still shows reports without internet.
             if (!identical(all, _lastCached)) {
@@ -611,172 +761,32 @@ class _ReportsTabState extends State<ReportsTab> {
                 .toList();
             final list = _apply(all, uid);
             return ListView(
-                padding: const EdgeInsets.only(bottom: 24),
-                children: [
-                  if (MediaQuery.orientationOf(context) !=
-                      Orientation.landscape) ...[
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
-                      child: SizedBox(
-                        height: 48,
-                        child: TextField(
-                          controller: _search,
-                          onChanged: (_) => setState(() {}),
-                          decoration: InputDecoration(
-                            hintText: 'Search items or places',
-                            prefixIcon: const Icon(Icons.search,
-                                color: AppColors.secondary),
-                            filled: true,
-                            fillColor: Colors.white,
-                            contentPadding:
-                                const EdgeInsets.symmetric(vertical: 13),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(18),
-                              borderSide:
-                                  const BorderSide(color: AppColors.border),
-                            ),
-                            focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(18),
-                              borderSide: const BorderSide(
-                                  color: AppColors.darkNavy, width: 1.5),
-                            ),
-                          ),
+              padding: const EdgeInsets.only(bottom: 24),
+              children: [
+                _searchAndFilters(),
+                if (list.isEmpty)
+                  _emptyState()
+                else ...[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text('Latest reports',
+                              style: AppText.display(
+                                  size: 18, weight: FontWeight.w700)),
                         ),
-                      ),
+                        Text('${list.length}',
+                            style: const TextStyle(
+                                color: AppColors.slate,
+                                fontWeight: FontWeight.w600)),
+                      ],
                     ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(children: [
-                          _chip('All', 'ALL'),
-                          _chip('Lost', 'LOST'),
-                          _chip('Found', 'FOUND'),
-                          if (!widget.isGuest) ...[
-                            _chip('Nearby', 'NEAR'),
-                            _chip('My Reports', 'MINE'),
-                          ],
-                        ]),
-                      ),
-                    ),
-                  ],
-                  if (list.isEmpty)
-                    SizedBox(
-                      height: 330,
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          SizedBox(
-                            height: 180,
-                            child: Stack(
-                              alignment: Alignment.center,
-                              children: [
-                                Container(
-                                    width: 200,
-                                    height: 150,
-                                    decoration: BoxDecoration(
-                                        color: const Color(0xFFD6EFFF),
-                                        borderRadius:
-                                            BorderRadius.circular(90))),
-                                const Positioned(
-                                    left: 62,
-                                    top: 20,
-                                    child: Icon(Icons.auto_awesome,
-                                        color: Color(0xFF0096FF), size: 19)),
-                                const Positioned(
-                                    right: 58,
-                                    bottom: 24,
-                                    child: Icon(Icons.search,
-                                        color: Color(0xFFEAB308), size: 27)),
-                                Image.asset(
-                                    'assets/mascot/Penguin2_002_r1_c2.png',
-                                    height: 168,
-                                    fit: BoxFit.contain),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          const Text('Nothing here yet.',
-                              style: TextStyle(
-                                  color: AppColors.darkNavy,
-                                  fontSize: 21,
-                                  fontWeight: FontWeight.w800)),
-                          const SizedBox(height: 5),
-                          const Text('Tap + Report to add one.',
-                              style: TextStyle(
-                                  color: AppColors.slate, fontSize: 14)),
-                        ],
-                      ),
-                    )
-                  else ...[
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
-                      child: Row(children: [
-                        Expanded(
-                            child: Text(
-                                'Showing ${list.length} ${_filter == 'FOUND' ? 'found' : ''} items',
-                                style: const TextStyle(
-                                    color: AppColors.darkNavy,
-                                    fontWeight: FontWeight.w700))),
-                        const Icon(Icons.tune_rounded,
-                            color: Color(0xFF0096FF), size: 18),
-                      ]),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-                      child: Row(children: [
-                        Expanded(
-                            child: Text('Fresh finds & lost around you',
-                                style: TextStyle(
-                                    color: AppColors.darkNavy,
-                                    fontSize: 19,
-                                    fontWeight: FontWeight.w800))),
-                        SizedBox(
-                            width: 28,
-                            height: 28,
-                            child: Image.asset(
-                                'assets/mascot/Penguin2_002_r1_c2.png',
-                                fit: BoxFit.contain)),
-                        SizedBox(width: 6),
-                        Text('See all',
-                            style: TextStyle(
-                                color: Color(0xFF0096FF),
-                                fontWeight: FontWeight.w700)),
-                      ]),
-                    ),
-                    LayoutBuilder(
-                      builder: (context, constraints) {
-                        final landscape = MediaQuery.orientationOf(context) ==
-                            Orientation.landscape;
-                        final columns =
-                            landscape && constraints.maxWidth > 600 ? 3 : 2;
-                        final cardWidth =
-                            (constraints.maxWidth - 24 - (columns - 1) * 8) /
-                                columns;
-                        final cardHeight = cardWidth / 0.72;
-                        return GridView.builder(
-                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          itemCount: list.length,
-                          gridDelegate:
-                              SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: columns,
-                            crossAxisSpacing: 8,
-                            mainAxisSpacing: 8,
-                            mainAxisExtent: cardHeight.clamp(300.0, 390.0),
-                          ),
-                          itemBuilder: (context, index) => ReportCard(
-                            report: list[index],
-                            onSignIn: () => widget.onSignIn?.call(false),
-                            matchScore:
-                                Matcher.bestScore(list[index], mineOpen),
-                          ),
-                        );
-                      },
-                    ),
-                  ],
-                ]);
+                  ),
+                  _reportList(list, mineOpen),
+                ],
+              ],
+            );
           },
         ),
       ),
