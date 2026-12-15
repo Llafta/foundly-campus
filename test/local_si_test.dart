@@ -55,7 +55,8 @@ void main() {
     test('spam gets -10', () {
       expect(LocalSi.evaluateReport(make(title: 'judi slot gacor')).delta, -10);
       expect(LocalSi.evaluateReport(make(title: 'aaaaaaaaaa')).spam, true);
-      expect(LocalSi.evaluateReport(make(desc: 'visit www.example.com')).spam, true);
+      expect(LocalSi.evaluateReport(make(desc: 'visit www.example.com')).spam,
+          true);
     });
 
     test('duplicate of own open report is spam', () {
@@ -82,27 +83,55 @@ void main() {
   group('Matching with GPS, photo labels and Indonesian text', () {
     test('Indonesian keywords match', () {
       final l = make(title: 'Dompet kulit hitam', location: 'Library');
-      final f = make(id: '2', type: 'FOUND', owner: 'b', title: 'Ketemu dompet hitam kulit', location: 'Cafeteria');
+      final f = make(
+          id: '2',
+          type: 'FOUND',
+          owner: 'b',
+          title: 'Ketemu dompet hitam kulit',
+          location: 'Cafeteria');
       final m = Matcher.score(l, f);
       expect(m, isNotNull);
       expect(m!.score, 70);
     });
 
     test('reports 100 m apart match even with a different location label', () {
-      final l = make(title: 'xyz', location: 'Library', lat: -6.3000, lng: 107.1000);
-      final f = make(id: '2', type: 'FOUND', owner: 'b', title: 'abc', location: 'Cafeteria', lat: -6.3005, lng: 107.1000);
+      final l =
+          make(title: 'xyz', location: 'Library', lat: -6.3000, lng: 107.1000);
+      final f = make(
+          id: '2',
+          type: 'FOUND',
+          owner: 'b',
+          title: 'abc',
+          location: 'Cafeteria',
+          lat: -6.3005,
+          lng: 107.1000);
       expect(Matcher.score(l, f), isNotNull);
     });
 
     test('reports 5 km apart do not match by GPS', () {
-      final l = make(title: 'xyz', location: 'Library', lat: -6.30, lng: 107.10);
-      final f = make(id: '2', type: 'FOUND', owner: 'b', title: 'abc', location: 'Cafeteria', lat: -6.35, lng: 107.10);
+      final l =
+          make(title: 'xyz', location: 'Library', lat: -6.30, lng: 107.10);
+      final f = make(
+          id: '2',
+          type: 'FOUND',
+          owner: 'b',
+          title: 'abc',
+          location: 'Cafeteria',
+          lat: -6.35,
+          lng: 107.10);
       expect(Matcher.score(l, f), isNull);
     });
 
     test('shared photo label gives a match and +10', () {
-      final l = make(title: 'xyz', location: 'Library', labels: const ['wallet']);
-      final f = make(id: '2', type: 'FOUND', owner: 'b', title: 'abc', location: 'Cafeteria', labels: const ['wallet']);
+      final l =
+          make(title: 'xyz', location: 'Library', labels: const ['wallet']);
+      final f = make(
+          id: '2',
+          type: 'FOUND',
+          owner: 'b',
+          title: 'abc',
+          location: 'Cafeteria',
+          labels: const ['wallet']);
       final m = Matcher.score(l, f);
       expect(m, isNotNull);
       expect(m!.score, 60);
@@ -116,12 +145,14 @@ void main() {
       expect(back.lat, -6.3);
       expect(back.imageLabels, ['wallet']);
       expect(back.title, r.title);
+      expect(back.activeClaimId, '');
     });
   });
 
   group('Voice draft extraction', () {
     test('extracts lost wallet near cafeteria', () {
-      final d = LocalSi.parseVoiceDraft('I lost my black wallet near the cafeteria.');
+      final d =
+          LocalSi.parseVoiceDraft('I lost my black wallet near the cafeteria.');
       expect(d.type, ReportType.lost);
       expect(d.category, 'Wallet / Cards');
       expect(d.location, 'Cafeteria');

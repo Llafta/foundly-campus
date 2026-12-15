@@ -22,3 +22,8 @@ android/local.properties
 # Generated Flutter plugin metadata
 .flutter-plugins
 .flutter-plugins-dependencies
+
+# Audit and debug outputs — may contain hashed passwords or document contents
+auth_users_audit.json
+firestore_audit_report.json
+firestore-debug.log

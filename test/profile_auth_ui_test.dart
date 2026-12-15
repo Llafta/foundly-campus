@@ -19,6 +19,7 @@ class _AuthRepository extends Fake implements Repository {
   String? registeredEmail;
   String? registeredPassword;
   String? registeredRole;
+  String? resetEmail;
 
   @override
   bool get isDemo => false;
@@ -37,6 +38,11 @@ class _AuthRepository extends Fake implements Repository {
     signedInEmail = email;
     signedInPassword = password;
     if (failSignIn) throw RepoException('Incorrect email or password.');
+  }
+
+  @override
+  Future<void> sendPasswordResetEmail(String email) async {
+    resetEmail = email;
   }
 
   @override
@@ -94,7 +100,7 @@ void main() {
       (tester) async {
     await enterGuestProfile(tester);
 
-    expect(find.text('Guest User'), findsOneWidget);
+    expect(find.text('Guest'), findsOneWidget);
     expect(find.text('Total Reports'), findsOneWidget);
     expect(find.text('Campus Lost & Found Guidelines'), findsOneWidget);
     expect(find.text('Contact Campus Support Desk'), findsOneWidget);
@@ -107,7 +113,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();
-    expect(find.text('Guest User'), findsOneWidget);
+    expect(find.text('Guest'), findsOneWidget);
   });
 
   testWidgets('sign in toggles password and shows repository errors',
@@ -143,6 +149,27 @@ void main() {
     await tester.pumpAndSettle();
     expect(authRepository.signedInEmail, 'student@campus.edu');
     expect(find.text('Incorrect email or password.'), findsNothing);
+  });
+
+  testWidgets('forgot password requests a reset email', (tester) async {
+    await enterGuestProfile(tester);
+    await tester.tap(find.text('Sign In').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Forgot Password?'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byType(TextFormField).last,
+      'student@campus.edu',
+    );
+    await tester.tap(find.text('Send reset link'));
+    await tester.pumpAndSettle();
+
+    expect(authRepository.resetEmail, 'student@campus.edu');
+    expect(
+      find.text('If the account exists, a reset email has been sent.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('registration keeps role selection and account mode links',
@@ -187,7 +214,7 @@ void main() {
 
     await tester.pumpWidget(MaterialApp(
       theme: buildTheme(),
-      home: const ProfileTab(),
+      home: const Scaffold(body: ProfileTab()),
       builder: (context, child) => DefaultAssetBundle(
         bundle: _TestAssetBundle(),
         child: child!,

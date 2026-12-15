@@ -163,13 +163,27 @@ service cloud.firestore {
              resource.data.status,
              request.resource.data.status
            )
+        && (resource.data.status != 'MATCHED'
+            || request.resource.data.status != 'OPEN'
+            || !resource.data.keys().hasAny(['activeClaimId'])
+            || resource.data.activeClaimId == '')
         && (request.resource.data.status != 'RESOLVED'
             || (resource.data.keys().hasAny(['activeClaimId'])
                 && getAfter(claimPath(resource.data.activeClaimId)).data.status == 'COMPLETED'))
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['activeClaimId'])
-            || (request.resource.data.status == 'MATCHED'
+        && (request.resource.data.status != 'MATCHED'
+            || (request.resource.data.keys().hasAny(['activeClaimId'])
+                && request.resource.data.activeClaimId is string
+                && request.resource.data.activeClaimId.size() >= 1
                 && getAfter(claimPath(request.resource.data.activeClaimId)).data.reportId == rid
-                && getAfter(claimPath(request.resource.data.activeClaimId)).data.status == 'VERIFIED'));
+                && getAfter(claimPath(request.resource.data.activeClaimId)).data.status == 'VERIFIED'))
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['activeClaimId'])
+            || (
+                 (!resource.data.keys().hasAny(['activeClaimId'])
+                  || resource.data.activeClaimId == '')
+                 && request.resource.data.status == 'MATCHED'
+                 && getAfter(claimPath(request.resource.data.activeClaimId)).data.reportId == rid
+                 && getAfter(claimPath(request.resource.data.activeClaimId)).data.status == 'VERIFIED'
+               ));
 
       allow delete: if false;
 
@@ -193,7 +207,49 @@ service cloud.firestore {
           && (!request.resource.data.keys().hasAny(['token']) || (request.resource.data.token is string && request.resource.data.token.size() == 48))
           && (!request.resource.data.keys().hasAny(['used']) || request.resource.data.used is bool)
           && ((docId == 'info' && request.resource.data.keys().hasOnly(['detail','questions','answers']))
-              || (docId.matches('handover_.*') && request.resource.data.keys().hasOnly(['token','used']) && request.resource.data.token is string && request.resource.data.token.size() == 48 && request.resource.data.used is bool && (request.resource.data.used == false || (resource.data.used == false && request.resource.data.token == resource.data.token))));
+              || (docId.matches('handover_.*')
+                  && request.resource.data.keys().hasOnly(['token','used'])
+                  && request.resource.data.token is string
+                  && request.resource.data.token.size() == 48
+                  && request.resource.data.used is bool
+                  && getAfter(reportPath(rid)).data.activeClaimId is string
+                  && docId == ('handover_' + getAfter(reportPath(rid)).data.activeClaimId)
+                  && (
+                    (request.method == 'create'
+                      && request.resource.data.used == false)
+                    || (request.method == 'update'
+                        && request.resource.data.token == resource.data.token
+                        && resource.data.used == false)
+                  )));
+
+        allow delete: if false;
+      }
+
+      // Claimants may see the verification prompts, but never the owner's
+      // answer key. Answers remain in /private/info above.
+      match /public/{docId} {
+        allow read: if signedIn() && docId == 'verification';
+
+        allow create, update:
+          if signedIn()
+          && docId == 'verification'
+          && existsAfter(reportPath(rid))
+          && getAfter(reportPath(rid)).data.ownerUid == request.auth.uid
+          && getAfter(reportPath(rid)).data.type == 'FOUND'
+          && getAfter(reportPath(rid)).data.status in ['OPEN', 'MATCHED']
+          && request.resource.data.keys().hasOnly(['questions'])
+          && request.resource.data.keys().hasAll(['questions'])
+          && request.resource.data.questions is list
+          && request.resource.data.questions.size() == 3
+          && request.resource.data.questions[0] is string
+          && request.resource.data.questions[0].size() >= 1
+          && request.resource.data.questions[0].size() <= 100
+          && request.resource.data.questions[1] is string
+          && request.resource.data.questions[1].size() >= 1
+          && request.resource.data.questions[1].size() <= 100
+          && request.resource.data.questions[2] is string
+          && request.resource.data.questions[2].size() >= 1
+          && request.resource.data.questions[2].size() <= 100;
 
         allow delete: if false;
       }
@@ -216,6 +272,7 @@ service cloud.firestore {
         && exists(reportPath(request.resource.data.reportId))
         && reportOwner(request.resource.data.reportId) != request.auth.uid
         && get(reportPath(request.resource.data.reportId)).data.type == 'FOUND'
+        && get(reportPath(request.resource.data.reportId)).data.status == 'OPEN'
         && request.resource.data.createdAt == request.time;
       allow update: if signedIn() && (
         (reportOwner(resource.data.reportId) == request.auth.uid
@@ -223,13 +280,16 @@ service cloud.firestore {
           && request.resource.data.status in ['VERIFIED','REJECTED']
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','score'])
           && request.resource.data.score is number && request.resource.data.score >= 0 && request.resource.data.score <= 3
-          && (! (request.resource.data.status == 'VERIFIED') || getAfter(reportPath(resource.data.reportId)).data.status == 'MATCHED'))
+          && (request.resource.data.status != 'VERIFIED'
+              || (getAfter(reportPath(resource.data.reportId)).data.status == 'MATCHED'
+                  && getAfter(reportPath(resource.data.reportId)).data.activeClaimId == cid)))
         ||
         (resource.data.claimantUid == request.auth.uid
           && resource.data.status == 'VERIFIED'
           && request.resource.data.status == 'SCANNED'
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','scannedToken'])
           && request.resource.data.scannedToken is string
+          && get(reportPath(resource.data.reportId)).data.activeClaimId == cid
           && request.resource.data.scannedToken == get(privatePath(resource.data.reportId, 'handover_' + cid)).data.token)
         ||
         (reportOwner(resource.data.reportId) == request.auth.uid
@@ -237,6 +297,7 @@ service cloud.firestore {
           && request.resource.data.status == 'COMPLETED'
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','scannedToken'])
           && !request.resource.data.keys().hasAny(['scannedToken'])
+          && get(reportPath(resource.data.reportId)).data.activeClaimId == cid
           && getAfter(reportPath(resource.data.reportId)).data.status == 'RESOLVED'
           && getAfter(privatePath(resource.data.reportId, 'handover_' + cid)).data.used == true)
       );
